@@ -2,7 +2,7 @@
 
 A Minecraft **Bedrock Dedicated Server** add-on project containing gameplay utilities, server-side scripting, and the separate **IMLCP** ARG systems branch.
 
-**Current IMLCP candidate:** `v0.2.0.3`. This candidate is isolated on the `IMLCP` branch and is not merged into `development`.
+**Current IMLCP candidate:** `v0.2.0.4`. This candidate is isolated on the `IMLCP` branch and is not merged into `development`.
 
 > **Testing status:** Automated checks are required before packaging. Disposable-world and Windows/iOS multiplayer verification are still outstanding. Do not install an unverified candidate on the live world.
 

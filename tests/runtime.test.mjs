@@ -415,10 +415,16 @@ test("terminal panel includes and opens the evidence ledger", async () => {
 test("system status reports evidence catalogue and broadcast sequence counts", () => {
   const h = createHarness();
   const player = makePlayer();
+  const messages = [];
+  const sendMessage = player.sendMessage;
+  player.sendMessage = (message) => {
+    messages.push(message);
+    sendMessage(message);
+  };
   runCommand(h, "imlcp:status", player, []);
-  assert.match(player.lastMessage, /Evidence records configured: 0/);
-  assert.match(player.lastMessage, /Broadcast sequences configured: 0/);
-  assert.match(player.lastMessage, /Broadcast sequences running: 0/);
+  assert.ok(messages.some((message) => message.includes("Evidence records configured: 0")));
+  assert.ok(messages.some((message) => message.includes("Broadcast sequences configured: 0")));
+  assert.ok(messages.some((message) => message.includes("Broadcast sequences running: 0")));
 });
 
 test("registers IMLCP menu, inspection, announcement, and template-mob commands", () => {
@@ -570,7 +576,7 @@ test("broadcast sequence limits and plain-text validation are enforced", () => {
   runCommand(h, "imlcp:sequence_add", admin, ["test", 1, "Injected§c text"]);
   assert.match(admin.lastMessage, /plain-text/);
   runCommand(h, "imlcp:sequence_add", admin, ["missing", 1, "No definition"]);
-  assert.match(admin.lastMessage, /Define that sequence first/);
+  assert.match(admin.lastMessage, /Define that sequence before adding steps/);
   runCommand(h, "imlcp:sequence_add", admin, ["test", 120, "Within limits"]);
   runCommand(h, "imlcp:sequence_add", admin, ["test", 120, "Within limits"]);
   runCommand(h, "imlcp:sequence_add", admin, ["test", 60, "Within limits"]);

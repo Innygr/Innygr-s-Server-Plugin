@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.2.0.4 — runtime assertion alignment
+
+### Fixed
+- Capture all player messages in the system-status regression test instead of checking only the final command acknowledgement.
+- Match the sequence validation test against the actual user-facing error message.
+
+### Validation
+- Full GitHub Actions validation is required for this corrective candidate.
+
 ## v0.2.0.3 — runtime test harness correction
 
 ### Fixed

@@ -20,14 +20,14 @@ Example layout inside the BDS data directory:
 
 ```text
 behavior_packs/
-  IMLCP-Behavior-v0.2.0.3/
+  IMLCP-Behavior-v0.2.0.4/
     manifest.json
     scripts/main.js
     blocks/
     entities/
     loot_tables/
 resource_packs/
-  IMLCP-Resources-v0.2.0.3/
+  IMLCP-Resources-v0.2.0.4/
     manifest.json
     entity/
     textures/
