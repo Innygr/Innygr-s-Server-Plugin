@@ -401,6 +401,13 @@ function applyEnchantment(player, enchantment, level) {
     );
   }
 
+  if (!isFeatureEnabled(enchantment)) {
+    return commandResult(
+      CustomCommandStatus.Failure,
+      `${definition.displayName} is disabled in this world.`
+    );
+  }
+
   if (!Number.isInteger(level) || level < 1 || level > definition.maxLevel) {
     return commandResult(
       CustomCommandStatus.Failure,
