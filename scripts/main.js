@@ -8,9 +8,13 @@ import {
   system,
   world,
 } from "@minecraft/server";
+import { ActionFormData } from "@minecraft/server-ui";
 
 const PACK_PREFIX = "§0[IE:";
 const MAX_LORE_LINES = 20;
+const IMLCP_ALIAS_PROPERTY = "imlcp:display_alias";
+const IMLCP_MAX_ALIAS_LENGTH = 32;
+const IMLCP_MAX_ROSTER_ENTRIES = 100;
 const ROMAN_LEVELS = ["", "I", "II", "III"];
 
 const ENCHANTMENT_DEFINITIONS = {
@@ -143,6 +147,116 @@ function queuePlayerAction(player, action) {
     CustomCommandStatus.Success,
     "Request queued. Check chat for the result."
   );
+}
+
+
+function getStoredAlias(player) {
+  try {
+    const value = player.getDynamicProperty(IMLCP_ALIAS_PROPERTY);
+    return typeof value === "string" && value.length > 0 ? value : undefined;
+  } catch { return undefined; }
+}
+
+function getDisplayName(player) {
+  return getStoredAlias(player) ?? player.name;
+}
+
+function isValidAlias(alias) {
+  if (typeof alias !== "string") return false;
+  const normalized = alias.trim();
+  return normalized.length > 0 &&
+    normalized.length <= IMLCP_MAX_ALIAS_LENGTH &&
+    !/[\u0000-\u001F\u007F§]/.test(normalized);
+}
+
+function setIdentityAlias(target, alias) {
+  if (!target || target.typeId !== "minecraft:player") {
+    return commandResult(CustomCommandStatus.Failure, "Choose an online player.");
+  }
+  if (!isValidAlias(alias)) {
+    return commandResult(
+      CustomCommandStatus.Failure,
+      `Aliases must be 1-${IMLCP_MAX_ALIAS_LENGTH} characters and cannot contain formatting codes or control characters.`
+    );
+  }
+  const normalized = alias.trim();
+  const previous = getStoredAlias(target);
+  try {
+    target.setDynamicProperty(IMLCP_ALIAS_PROPERTY, normalized);
+    target.nameTag = normalized;
+  } catch {
+    try { target.setDynamicProperty(IMLCP_ALIAS_PROPERTY, previous); } catch {}
+    return commandResult(CustomCommandStatus.Failure, "Could not save or apply that player's alias.");
+  }
+  try { target.sendMessage(`§b[IMLCP] §rYour displayed name is now ${normalized}.`); } catch {}
+  return commandResult(
+    CustomCommandStatus.Success,
+    `Set ${target.name}'s displayed name to ${normalized}.`
+  );
+}
+
+function resetIdentityAlias(target) {
+  if (!target || target.typeId !== "minecraft:player") {
+    return commandResult(CustomCommandStatus.Failure, "Choose an online player.");
+  }
+  const previous = getStoredAlias(target);
+  if (!previous) {
+    return commandResult(CustomCommandStatus.Failure, "That player does not have an IMLCP alias.");
+  }
+  try {
+    target.setDynamicProperty(IMLCP_ALIAS_PROPERTY, undefined);
+    target.nameTag = target.name;
+  } catch {
+    try { target.setDynamicProperty(IMLCP_ALIAS_PROPERTY, previous); } catch {}
+    return commandResult(CustomCommandStatus.Failure, "Could not reset that player's displayed name.");
+  }
+  try { target.sendMessage("§b[IMLCP] §rYour displayed name has been reset."); } catch {}
+  return commandResult(
+    CustomCommandStatus.Success,
+    `Reset ${target.name}'s displayed name to their gamertag.`
+  );
+}
+
+function applyStoredIdentityAlias(player) {
+  const alias = getStoredAlias(player);
+  if (!alias) return;
+  try { player.nameTag = alias; } catch {
+    // A later spawn or reconnect can safely retry the saved alias.
+  }
+}
+
+function openPlayerRoster(player) {
+  const onlinePlayers = world.getPlayers().slice().sort((left, right) =>
+    getDisplayName(left).localeCompare(getDisplayName(right))
+  );
+  const visiblePlayers = onlinePlayers.slice(0, IMLCP_MAX_ROSTER_ENTRIES);
+  const form = new ActionFormData()
+    .title(`Players Online (${onlinePlayers.length})`)
+    .body(onlinePlayers.length > IMLCP_MAX_ROSTER_ENTRIES
+      ? `Showing the first ${IMLCP_MAX_ROSTER_ENTRIES} players.`
+      : "Select a player to view their current presence.");
+
+  for (const onlinePlayer of visiblePlayers) {
+    form.button(getDisplayName(onlinePlayer));
+  }
+
+  form.show(player).then((response) => {
+    if (!player.isValid || response.canceled || response.selection === undefined) return;
+    const selectedPlayer = visiblePlayers[response.selection];
+    if (!selectedPlayer || !selectedPlayer.isValid) {
+      player.sendMessage("§b[IMLCP] §rThat player is no longer online.");
+      return;
+    }
+    player.sendMessage(
+      `§b[IMLCP] §r${getDisplayName(selectedPlayer)} is online in ${selectedPlayer.dimension.id}.`
+    );
+  }).catch(() => {
+    try {
+      if (player.isValid) {
+        player.sendMessage("§c[IMLCP] Could not open the player list. Close any other open form and try again.");
+      }
+    } catch {}
+  });
 }
 
 function getEquippable(player) {
@@ -463,6 +577,84 @@ function handleProspectorBlockBreak(event) {
 system.beforeEvents.startup.subscribe((event) => {
   const registry = event.customCommandRegistry;
 
+  registry.registerCommand(
+    {
+      name: "imlcp:nick",
+      description: "Set an online player's IMLCP display alias.",
+      permissionLevel: CommandPermissionLevel.Admin,
+      cheatsRequired: false,
+      mandatoryParameters: [
+        { type: CustomCommandParamType.PlayerSelector, name: "target" },
+        { type: CustomCommandParamType.String, name: "alias" },
+      ],
+    },
+    (origin, args) => {
+      const source = origin.sourceEntity;
+      if (!source || source.typeId !== "minecraft:player") {
+        return commandResult(CustomCommandStatus.Failure, "Run this command in-game as an operator.");
+      }
+      return queuePlayerAction(source, () => setIdentityAlias(args[0], args[1]));
+    }
+  );
+
+  registry.registerCommand(
+    {
+      name: "imlcp:unnick",
+      description: "Remove an online player's IMLCP display alias.",
+      permissionLevel: CommandPermissionLevel.Admin,
+      cheatsRequired: false,
+      mandatoryParameters: [
+        { type: CustomCommandParamType.PlayerSelector, name: "target" },
+      ],
+    },
+    (origin, args) => {
+      const source = origin.sourceEntity;
+      if (!source || source.typeId !== "minecraft:player") {
+        return commandResult(CustomCommandStatus.Failure, "Run this command in-game as an operator.");
+      }
+      return queuePlayerAction(source, () => resetIdentityAlias(args[0]));
+    }
+  );
+
+  registry.registerCommand(
+    {
+      name: "imlcp:identity",
+      description: "Show your current IMLCP display identity.",
+      permissionLevel: CommandPermissionLevel.Any,
+      cheatsRequired: false,
+    },
+    (origin) => {
+      const player = origin.sourceEntity;
+      if (!player || player.typeId !== "minecraft:player") {
+        return commandResult(CustomCommandStatus.Failure, "Run this command in-game as a player.");
+      }
+      return queuePlayerAction(player, () => {
+        const alias = getStoredAlias(player);
+        return commandResult(CustomCommandStatus.Success,
+          alias ? `Your displayed name is ${alias}.` : `No alias is set. Your displayed name is ${player.name}.`);
+      });
+    }
+  );
+
+  registry.registerCommand(
+    {
+      name: "imlcp:roster",
+      description: "Open the IMLCP online player list.",
+      permissionLevel: CommandPermissionLevel.Any,
+      cheatsRequired: false,
+    },
+    (origin) => {
+      const player = origin.sourceEntity;
+      if (!player || player.typeId !== "minecraft:player") {
+        return commandResult(CustomCommandStatus.Failure, "Run this command in-game as a player.");
+      }
+      return queuePlayerAction(player, () => {
+        openPlayerRoster(player);
+        return commandResult(CustomCommandStatus.Success, "Opening the player list.");
+      });
+    }
+  );
+
   registry.registerEnum("innygr:companion_action", ["summon", "dismiss"]);
 
   registry.registerCommand(
@@ -633,6 +825,13 @@ system.beforeEvents.startup.subscribe((event) => {
 });
 
 world.afterEvents.playerBreakBlock.subscribe(handleProspectorBlockBreak);
+world.afterEvents.playerSpawn.subscribe((event) => {
+  const player = event.player;
+  system.run(() => {
+    if (!player?.isValid) return;
+    applyStoredIdentityAlias(player);
+  });
+});
 world.beforeEvents.entityHurt.subscribe(handleVoidbound);
 
 // One check per second per online player. No client-side scripts or assets.

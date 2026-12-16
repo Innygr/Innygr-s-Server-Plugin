@@ -16,16 +16,28 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const sourcePath = path.join(root, "scripts", "main.js");
 const source = fs.readFileSync(sourcePath, "utf8").replace(
-  /^import\s*\{[\s\S]*?\}\s*from\s*["']@minecraft\/server["'];\s*/m,
+  /^import\s*\{[\s\S]*?\}\s*from\s*["']@minecraft\/(?:server|server-ui)["'];\s*/gm,
   ""
 );
 
 function createHarness(randomValue = 0) {
   restrictedExecution = false;
-  const callbacks = { startup: null, voidbound: null, blockBreak: null, interval: null };
+  const callbacks = { startup: null, voidbound: null, blockBreak: null, playerSpawn: null, interval: null };
   const commands = new Map();
   const enums = new Map();
   const scheduled = [];
+  const forms = [];
+  const formResponses = [];
+  class ActionFormData {
+    constructor() { this.data = { title: "", body: "", buttons: [] }; }
+    title(value) { this.data.title = value; return this; }
+    body(value) { this.data.body = value; return this; }
+    button(value) { this.data.buttons.push(value); return this; }
+    show(player) {
+      forms.push({ player, ...this.data, buttons: [...this.data.buttons] });
+      return Promise.resolve(formResponses.length ? formResponses.shift() : { canceled: true });
+    }
+  }
   const math = Object.create(Math);
   math.random = () => randomValue;
   const EquipmentSlot = {
@@ -46,6 +58,7 @@ function createHarness(randomValue = 0) {
     },
     afterEvents: {
       playerBreakBlock: { subscribe: (fn) => { callbacks.blockBreak = fn; } },
+      playerSpawn: { subscribe: (fn) => { callbacks.playerSpawn = fn; } },
     },
     getPlayers: () => [],
     getDefaultSpawnLocation: () => defaultSpawn,
@@ -66,11 +79,14 @@ function createHarness(randomValue = 0) {
   }
   const context = {
     CommandPermissionLevel: { Any: 0, Admin: 1 },
-    CustomCommandParamType: { Enum: "Enum", Integer: "Integer" },
+    CustomCommandParamType: {
+      Enum: "Enum", Integer: "Integer", PlayerSelector: "PlayerSelector", String: "String",
+    },
     CustomCommandStatus: { Success: 0, Failure: 1 },
     EntityComponentTypes: { Equippable: "equippable", Tameable: "tameable" },
     EquipmentSlot,
     ItemStack,
+    ActionFormData,
     system,
     world,
     Math: math,
@@ -87,6 +103,8 @@ function createHarness(randomValue = 0) {
     commands,
     enums,
     scheduled,
+    forms,
+    formResponses,
     EquipmentSlot,
     world,
     invokeCommand: (name, player, args) => {
@@ -137,12 +155,27 @@ function makeItem(typeId, lore = [], options = {}) {
 function makePlayer(equipment = {}) {
   const effects = new Map();
   const slots = new Map(Object.entries(equipment));
+  const dynamicProperties = new Map();
+  let currentNameTag = "Tester";
   const player = {
     id: "player-1",
     name: "Tester",
+    get nameTag() { return currentNameTag; },
+    set nameTag(value) {
+      assertWorldWritable("Player.nameTag");
+      currentNameTag = value;
+    },
+    getDynamicProperty: (identifier) => dynamicProperties.get(identifier),
+    setDynamicProperty: (identifier, value) => {
+      assertWorldWritable("Player.setDynamicProperty");
+      if (value === undefined || value === null) dynamicProperties.delete(identifier);
+      else dynamicProperties.set(identifier, value);
+    },
+    dynamicProperties,
     typeId: "minecraft:player",
     location: { x: 10, y: 70, z: 10 },
     dimension: {
+      id: "overworld",
       getEntities: () => [],
       spawnEntity: () => { throw new Error("not used in this test"); },
     },
@@ -162,6 +195,99 @@ function makePlayer(equipment = {}) {
   };
   return player;
 }
+
+
+test("registers the IMLCP identity and roster commands with the intended permissions", () => {
+  const h = createHarness();
+  assert.equal(h.commands.get("imlcp:nick").definition.permissionLevel, 1);
+  assert.equal(h.commands.get("imlcp:unnick").definition.permissionLevel, 1);
+  assert.equal(h.commands.get("imlcp:identity").definition.permissionLevel, 0);
+  assert.equal(h.commands.get("imlcp:roster").definition.permissionLevel, 0);
+  assert.equal(h.commands.get("imlcp:nick").definition.mandatoryParameters[0].type, "PlayerSelector");
+  assert.equal(h.commands.get("imlcp:nick").definition.mandatoryParameters[1].type, "String");
+});
+
+test("operator nickname command stores an alias and changes only the target name tag", () => {
+  const h = createHarness();
+  const admin = makePlayer();
+  const target = makePlayer();
+  target.name = "RealGamertag";
+  runCommand(h, "imlcp:nick", admin, [target, "UnidentifiedPerson"]);
+  assert.equal(target.getDynamicProperty("imlcp:display_alias"), "UnidentifiedPerson");
+  assert.equal(target.nameTag, "UnidentifiedPerson");
+  assert.match(admin.lastMessage, /Set RealGamertag's displayed name to UnidentifiedPerson/);
+  assert.match(target.lastMessage, /displayed name is now UnidentifiedPerson/);
+  assert.equal(target.name, "RealGamertag");
+});
+
+test("nickname command rejects invalid aliases", () => {
+  const invalidAliases = ["", "   ", "A".repeat(33), "Hidden§cName", "Hidden\nName"];
+  for (const alias of invalidAliases) {
+    const h = createHarness();
+    const admin = makePlayer();
+    const target = makePlayer();
+    runCommand(h, "imlcp:nick", admin, [target, alias]);
+    assert.equal(target.getDynamicProperty("imlcp:display_alias"), undefined, alias);
+    assert.equal(target.nameTag, "Tester", alias);
+    assert.match(admin.lastMessage, /Aliases must be 1-32 characters/);
+  }
+});
+
+test("nickname can be reset to the authenticated gamertag without changing it", () => {
+  const h = createHarness();
+  const admin = makePlayer();
+  const target = makePlayer();
+  target.name = "RealGamertag";
+  runCommand(h, "imlcp:nick", admin, [target, "UnidentifiedPerson"]);
+  runCommand(h, "imlcp:unnick", admin, [target]);
+  assert.equal(target.getDynamicProperty("imlcp:display_alias"), undefined);
+  assert.equal(target.nameTag, "RealGamertag");
+  assert.equal(target.name, "RealGamertag");
+  assert.match(admin.lastMessage, /Reset RealGamertag's displayed name/);
+});
+
+test("saved nickname is reapplied after player spawn and respawn", () => {
+  const h = createHarness();
+  const player = makePlayer();
+  player.setDynamicProperty("imlcp:display_alias", "UnidentifiedPerson");
+  player.nameTag = "Tester";
+  h.callbacks.playerSpawn({ player });
+  assert.equal(h.scheduled.length, 1);
+  h.flushScheduled();
+  assert.equal(player.nameTag, "UnidentifiedPerson");
+  player.nameTag = "Tester";
+  h.callbacks.playerSpawn({ player });
+  h.flushScheduled();
+  assert.equal(player.nameTag, "UnidentifiedPerson");
+});
+
+test("roster form shows display aliases rather than the underlying gamertags", async () => {
+  const h = createHarness();
+  const viewer = makePlayer();
+  const target = makePlayer();
+  target.name = "RealGamertag";
+  target.setDynamicProperty("imlcp:display_alias", "UnidentifiedPerson");
+  h.world.getPlayers = () => [viewer, target];
+  h.formResponses.push({ canceled: false, selection: 1 });
+  runCommand(h, "imlcp:roster", viewer, []);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(h.forms.length, 1);
+  assert.equal(h.forms[0].title, "Players Online (2)");
+  assert.ok(h.forms[0].buttons.includes("UnidentifiedPerson"));
+  assert.ok(!h.forms[0].buttons.includes("RealGamertag"));
+  assert.match(viewer.lastMessage, /UnidentifiedPerson is online in overworld/);
+});
+
+test("roster form handles cancellation without errors", async () => {
+  const h = createHarness();
+  const viewer = makePlayer();
+  h.world.getPlayers = () => [viewer];
+  h.formResponses.push({ canceled: true });
+  runCommand(h, "imlcp:roster", viewer, []);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(h.forms.length, 1);
+  assert.match(viewer.lastMessage, /Opening the player list/);
+});
 
 test("registers player companion command and admin utility commands", () => {
   const h = createHarness();

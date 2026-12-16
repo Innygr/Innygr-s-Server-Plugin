@@ -2,9 +2,9 @@ name: Behavior Pack checks
 
 on:
   push:
-    branches: [development]
+    branches: [development, IMLCP]
   pull_request:
-    branches: [development]
+    branches: [development, IMLCP]
 
 jobs:
   validate:

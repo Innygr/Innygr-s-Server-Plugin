@@ -2,18 +2,18 @@
 
 A collection of gameplay additions and server-side utilities for **Minecraft Bedrock Dedicated Server**, beginning with the **InnygrEnchantments** Behavior Pack.
 
-**Current candidate:** `v0.1.5.3` (see [VERSION](VERSION)). Development commits use the version itself as the commit subject; keep each version increment to one consolidated commit.
+**Current candidate:** `v0.1.5.4` (see [VERSION](VERSION)). Development commits use the version itself as the commit subject; keep each version increment to one consolidated commit.
 
-> **Status:** **v0.1.5.3 testing candidate.** Automated checks pass; disposable-world and multiplayer verification are still outstanding. Do not use this candidate on a live world.
+> **Status:** **v0.1.5.4 IMLCP-branch testing candidate.** Disposable-world verification is still outstanding. Do not use this candidate on a live world.
 
 ## Versioning
 
-Project versions use `vMAJOR.MINOR.PATCH.BUILD`. The first three numbers are mirrored into Bedrock's three-part manifest version; the fourth number identifies the project build and appears in the package filename. For example, `v0.1.5.3` produces manifest version `[0, 1, 5]` and `InnygrEnchantments-v0.1.5.3.mcpack`.
+Project versions use `vMAJOR.MINOR.PATCH.BUILD`. The first three numbers are mirrored into Bedrock's three-part manifest version; the fourth number identifies the project build and appears in the package filename. For example, `v0.1.5.4` produces manifest version `[0, 1, 5]` and `InnygrEnchantments-v0.1.5.4.mcpack`.
 
 The package builder also writes a companion `.sha256` file. Verify a downloaded build from its directory with:
 
 ```bash
-sha256sum -c InnygrEnchantments-v0.1.5.3.mcpack.sha256
+sha256sum -c InnygrEnchantments-v0.1.5.4.mcpack.sha256
 ```
 
 ## Non-negotiable architecture
@@ -50,6 +50,19 @@ Wearing all four matching Endersteel diamond armor pieces activates **Voidbound*
 ## Guardian companions
 
 Players can summon one owner-bound vanilla wolf per dimension with `/innygr:companion summon` and dismiss it with `/innygr:companion dismiss`. The wolf is tamed to its summoner, so it recognizes that player as its owner and uses vanilla follow/defence behavior. It can defend its owner when threatened; the current server-only implementation does not force it to attack every other player on sight.
+
+## IMLCP prototype (IMLCP branch only)
+
+The separate `IMLCP` branch currently includes operator-managed display aliases and a custom online roster form:
+
+```text
+/imlcp:nick <player> <alias>
+/imlcp:unnick <player>
+/imlcp:identity
+/imlcp:roster
+```
+
+Aliases are stored on the player entity and applied to overhead name tags. The custom roster displays aliases where configured. This does **not** change the authenticated Xbox gamertag in vanilla chat, the vanilla player list, join/leave notices, or server logs. The roster is opened by command, not by the native Tab key. These features are not merged into `development` and still require in-game verification.
 
 ## Current prototypes
 
@@ -92,7 +105,7 @@ See [the enchantment plan](docs/ENCHANTMENTS.md), [the off-hand plan](docs/OFFHA
 
 ## Automated checks
 
-Build the versioned `.mcpack` locally with `python3 tools/package_pack.py`. The archive contains only the manifest and server script; the builder also writes a SHA-256 sidecar. GitHub Actions uploads both as a 14-day artifact named `InnygrEnchantments-v0.1.5.3`. The builder validates version/manifest consistency, refuses output paths that would overwrite source files, and replaces the archive atomically.
+Build the versioned `.mcpack` locally with `python3 tools/package_pack.py`. The archive contains only the manifest and server script; the builder also writes a SHA-256 sidecar. GitHub Actions uploads both as a 14-day artifact named `InnygrEnchantments-v0.1.5.4`. The builder validates version/manifest consistency, refuses output paths that would overwrite source files, and replaces the archive atomically.
 
 Run the checks locally:
 

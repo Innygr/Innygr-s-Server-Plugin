@@ -1,5 +1,26 @@
 # Changelog
 
+## v0.1.5.4 — IMLCP identity and roster prototype
+
+### Added
+- Add operator command `/imlcp:nick <player> <alias>` to store a per-player alias and apply it to the overhead name tag.
+- Add `/imlcp:unnick <player>` to clear an alias and restore the authenticated gamertag as the overhead name.
+- Reapply saved aliases after player spawn and respawn.
+- Add `/imlcp:identity` for a player to inspect their current display identity.
+- Add `/imlcp:roster`, a server-driven ActionFormData online player list that displays configured aliases.
+- Add stable `@minecraft/server-ui` 2.0.0 and runtime/static test coverage.
+- Run Behavior Pack checks on the isolated `IMLCP` branch as well as `development`.
+
+### Validation
+- Mocked tests cover command permissions, alias updates and reset, invalid aliases, spawn reapplication, and roster display/cancellation.
+- Automated tests do not establish in-game persistence or UI compatibility. Disposable-world verification is still required.
+
+### Limitations
+- Aliases currently affect overhead name tags and the IMLCP roster only. They do not replace Xbox gamertags in vanilla chat, vanilla player lists, join/leave notices, or server logs.
+- The roster is opened with `/imlcp:roster`; it is not a native Tab-key overlay.
+- Native join/leave suppression, a resource-pack-integrated player list, browser spectator view, and mcserverkonsole integration are not implemented.
+
+
 ## v0.1.5.3 — testing candidate
 
 ### Added

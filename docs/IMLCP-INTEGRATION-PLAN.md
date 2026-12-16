@@ -1,6 +1,6 @@
 # IMLCP Integration Plan
 
-**Status:** Design notes only; no features in this document are implemented yet.
+**Status:** Initial identity alias and command-opened roster prototypes are implemented on the separate `IMLCP` branch; disposable-world verification remains outstanding.
 
 IMLCP (Intermediate Level Containment Program) is the ARG-oriented branch of the Bedrock server project. This document records the feature requests and technical constraints discussed so far. It deliberately does not add new story canon.
 
@@ -12,6 +12,17 @@ IMLCP (Intermediate Level Containment Program) is the ARG-oriented branch of the
 - Offer a Bedrock-friendly player list inspired by Java Edition's TAB screen.
 - Explore a browser-based 3D spectator view of the live Bedrock world.
 - Integrate with `mcserverkonsole` where practical, rather than duplicating its server-console responsibilities.
+
+## Implemented prototype: identity and roster
+
+The current `IMLCP` branch implements:
+- `/imlcp:nick <player> <alias>` (operator-only).
+- `/imlcp:unnick <player>` (operator-only).
+- `/imlcp:identity` (player self-check).
+- `/imlcp:roster` (online player list form).
+- Per-player dynamic-property storage and automatic overhead-name application after spawn/respawn.
+
+The roster uses the stable `@minecraft/server-ui` ActionFormData API. It is command-opened and is not a native Tab-key replacement. Automated mocked tests are not a substitute for an in-game test; persistence across reconnect/restart and client compatibility remain unverified.
 
 ## Identity and nickname system
 
@@ -35,6 +46,8 @@ The exact command syntax is provisional.
 
 ### Known limitations
 
+- The current prototype stores an alias in a dynamic property on the player entity. Persistence must be confirmed on the target BDS build across disconnects and restarts.
+- The current roster is a command-opened form; it is not bound to the Tab key.
 - Bedrock's Script API exposes a player name tag that can change the overhead name shown above a character.
 - This does not replace the authenticated gamertag everywhere. In particular, the vanilla player list and other native UI may continue to show the real gamertag.
 - Custom chat and custom UI can display aliases, but vanilla chat and other client surfaces need separate investigation.

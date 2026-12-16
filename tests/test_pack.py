@@ -32,6 +32,20 @@ class BehaviorPackContractTests(unittest.TestCase):
             manifest["dependencies"][0]["module_name"], "@minecraft/server"
         )
         self.assertEqual(manifest["dependencies"][0]["version"], "2.10.0")
+        self.assertIn(
+            {"module_name": "@minecraft/server-ui", "version": "2.0.0"},
+            manifest["dependencies"],
+        )
+
+    def test_imlcp_identity_and_roster_features_are_registered(self):
+        self.assertIn('const IMLCP_ALIAS_PROPERTY = "imlcp:display_alias"', SCRIPT)
+        self.assertIn('name: "imlcp:nick"', SCRIPT)
+        self.assertIn('name: "imlcp:unnick"', SCRIPT)
+        self.assertIn('name: "imlcp:identity"', SCRIPT)
+        self.assertIn('name: "imlcp:roster"', SCRIPT)
+        self.assertIn("world.afterEvents.playerSpawn.subscribe", SCRIPT)
+        self.assertIn("new ActionFormData()", SCRIPT)
+        self.assertIn("getDisplayName(onlinePlayer)", SCRIPT)
 
     def test_pack_has_no_client_resource_assets(self):
         self.assertFalse((ROOT / "textures").exists())

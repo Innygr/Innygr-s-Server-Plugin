@@ -1,6 +1,20 @@
 # Roadmap
 
-## Current candidate: v0.1.5.3
+## Current candidate: v0.1.5.4 (IMLCP branch)
+
+### IMLCP — identity and presence
+- [x] Add per-player display aliases stored as player entity dynamic properties.
+- [x] Add operator commands to set and reset aliases.
+- [x] Reapply saved aliases after player spawn and respawn.
+- [x] Add a server-driven in-game roster form that displays aliases.
+- [ ] Verify alias persistence through disconnect/reconnect and server restart on target BDS.
+- [ ] Verify form compatibility on Windows and iOS clients.
+- [ ] Investigate a supported way to suppress native join/leave announcements.
+- [ ] Prototype a resource-pack UI for a more TAB-like interface.
+- [ ] Prototype the browser-based 3D spectator bridge.
+- [ ] Integrate with mcserverkonsole after its v0.3 API is available and inspected.
+
+## Previous candidate: v0.1.5.3
 
 - [x] Establish four-part project versioning and version-named commit convention.
 - [x] Generate versioned `.mcpack` output with SHA-256 sidecar and repository-wide output-path protection.
