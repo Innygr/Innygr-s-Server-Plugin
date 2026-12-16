@@ -4,6 +4,7 @@
 
 ### Fixed
 - Correct the reset-all settings test to check button index 14, after the 14 feature entries.
+- Align the Health Synergy pack-contract test with its actual enchantment definition and command enum registration.
 - Keep the menu regression test aligned with the current form order; no runtime gameplay behavior changes.
 
 ### Validation

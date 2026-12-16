@@ -60,7 +60,14 @@ class BehaviorPackContractTests(unittest.TestCase):
         self.assertIn('isFeatureEnabled("haste")', SCRIPT)
         self.assertIn('isFeatureEnabled("health_synergy")', SCRIPT)
         self.assertIn("world.afterEvents.entityDie.subscribe(handleHealthSynergy)", SCRIPT)
-        self.assertIn('name: "health_synergy"', SCRIPT)
+        self.assertRegex(SCRIPT, r"(?m)^\\s*health_synergy:\\s*\\{")
+        enchantment_enum = re.search(
+            r'registry\\.registerEnum\\("innygr:enchantment",\\s*\\[(.*?)\\]\\);',
+            SCRIPT,
+            re.S,
+        )
+        self.assertIsNotNone(enchantment_enum)
+        self.assertIn('"health_synergy"', enchantment_enum.group(1))
         self.assertIn('isFeatureEnabled("endersteel_voidbound")', SCRIPT)
         self.assertIn('isFeatureEnabled("prospector")', SCRIPT)
 
