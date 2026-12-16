@@ -1,6 +1,6 @@
 # Roadmap
 
-## Current candidate: v0.1.5.3
+## Current candidate: v0.1.5.4
 
 - [x] Establish four-part project versioning and version-named commit convention.
 - [x] Generate versioned `.mcpack` output with SHA-256 sidecar and repository-wide output-path protection.
@@ -11,6 +11,9 @@
 - [x] Clean up companion entities after every post-spawn initialization failure and cover those failures in regression tests.
 - [x] Require correct Endersteel diamond armor types for Voidbound and test every enchantment level/item pairing.
 - [x] Resolve automatic-height world spawn for Voidbound; do not cancel damage without a usable destination.
+- [x] Promote a generic paginated online-player roster from the IMLCP prototype into regular development, without ARG aliases or story behavior.
+- [x] Add runtime and pack-contract coverage for roster registration, sorting, selection, pagination, and disconnected players.
+- [ ] Verify the roster form on Windows and iOS Bedrock clients.
 - [ ] Complete disposable-world verification on the target Bedrock runtime.
 - [ ] Record multiplayer and basic performance results.
 - [ ] Promote only a verified package to a release build.
@@ -62,7 +65,15 @@
 - [ ] Add selected rare/legendary enchantments after the utility set is stable.
 - [ ] Add configuration and compatibility documentation.
 
-## Phase 6 — Release
+## Phase 6 — Shared integrations
+
+- [x] Add a server-side command-opened player roster using stable `@minecraft/server-ui`.
+- [ ] Evaluate an optional Resource Pack UI for a more native Java-inspired player-list experience; keep it separate from the server-only core.
+- [ ] Define a read-only website/status bridge through the existing authenticated console service after its v0.3 API contract is inspected.
+- [ ] Evaluate a separate voice client/service integration; the Behavior Pack itself cannot capture or stream client microphone audio.
+- [ ] Keep ARG story content and identity aliases isolated to IMLCP; promote only independently reviewed shared infrastructure.
+
+## Phase 7 — Release
 - [ ] Test on a disposable world using [the verification guide](docs/TESTING.md).
 - [ ] Test multiplayer behavior and performance.
 - [x] Add repeatable `.mcpack` packaging.

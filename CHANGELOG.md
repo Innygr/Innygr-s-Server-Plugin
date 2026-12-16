@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.1.5.4 — testing candidate
+
+### Added
+- Promote the reusable online-player roster concept into the regular plugin as `/innygr:roster`.
+- Add a paginated player list with case-insensitive sorting, online-player count, and selected-player dimension details.
+- Keep the roster player-accessible and independent of IMLCP aliases, story labels, and ARG commands.
+- Add stable `@minecraft/server-ui` 2.0.0 for the command-opened roster form.
+- Add mocked runtime coverage for roster permissions, sorting, selection, pagination, cancellation, and players who disconnect while the form is open.
+- Document future website, TAB-style UI, and voice integration boundaries.
+
+### Validation
+- CI validates JavaScript syntax, mocked Script API behavior, manifest and package contracts, deterministic pack construction, and SHA-256 checksums.
+- Windows/iOS form compatibility and all gameplay behavior still require disposable-world testing.
+
+### Not included
+- No native Tab-key replacement, public website endpoint, microphone/audio transport, Resource Pack UI, or live-server deployment.
+- No IMLCP branch changes.
+
 ## v0.1.5.3 — testing candidate
 
 ### Added

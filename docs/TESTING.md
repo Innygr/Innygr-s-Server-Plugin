@@ -1,16 +1,16 @@
-# v0.1.5.3 disposable-world test guide
+# v0.1.5.4 disposable-world test guide
 
-This guide is for the **v0.1.5.3 testing candidate**. It is not a live-server deployment guide. **Do not install this pack into The Cat Server's live world during testing.**
+This guide is for the **v0.1.5.4 testing candidate**. It is not a live-server deployment guide. **Do not install this pack into The Cat Server's live world during testing.**
 
 ## 1. Identify the exact candidate
 
-The repository's `VERSION` file must read `v0.1.5.3`. Use the GitHub Actions artifact named `InnygrEnchantments-v0.1.5.3` from the successful workflow run for the candidate commit, or build locally:
+The repository's `VERSION` file must read `v0.1.5.4`. Use the GitHub Actions artifact named `InnygrEnchantments-v0.1.5.4` from the successful workflow run for the candidate commit, or build locally:
 
 ```bash
 cat VERSION
 python3 tools/package_pack.py
 cd dist
-sha256sum -c InnygrEnchantments-v0.1.5.3.mcpack.sha256
+sha256sum -c InnygrEnchantments-v0.1.5.4.mcpack.sha256
 ```
 
 Record the full commit SHA and package SHA-256 in [the results template](TEST-RESULTS-TEMPLATE.md). Do not mix a package from one commit with a report for another. The package contains only `manifest.json` and `scripts/main.js`; the checksum is a separate sidecar.
@@ -26,7 +26,7 @@ Record the full commit SHA and package SHA-256 in [the results template](TEST-RE
 
 Custom command callbacks run in Minecraft's restricted before context, so the plugin queues equipment and companion changes for the next normal script tick. A command first reports that the request is queued; the actual success or failure message then appears in chat.
 
-The manifest declares stable `@minecraft/server` 2.10.0 and manifest version `[0, 1, 5]`. The project build component `.3` is carried by the project version and package filename.
+The manifest declares stable `@minecraft/server` 2.10.0 and `@minecraft/server-ui` 2.0.0, with manifest version `[0, 1, 5]`. The project build component `.3` is carried by the project version and package filename.
 
 ## 3. Command and permission checks
 
@@ -42,8 +42,18 @@ Test with an operator and a normal player. Record the actual response and whethe
 | CMD-06 | Operator runs `/innygr:enchant vitality 4` | Queued result message rejects the invalid level; the item stays unchanged |
 | CMD-07 | Operator wears a diamond helmet and runs `/innygr:endersteel head` | Queued result message confirms the helmet receives Endersteel lore |
 | CMD-08 | Operator wears iron boots and runs `/innygr:endersteel feet` | Queued result message rejects the item; armor lore stays unchanged |
+| CMD-09 | Normal player runs `/innygr:roster` | A sorted paginated online-player form opens without operator permission; selecting a player reports their dimension |
 
-## 4. Enchantment checks
+## 4. Roster checks
+
+- Open `/innygr:roster` as a normal player on Windows and iOS clients.
+- Confirm player names are sorted and the online count is correct.
+- Test a list longer than 20 players and verify previous/next-page navigation.
+- Select players in the Overworld, Nether, and End and check their dimension labels.
+- Close the form and confirm no extra action occurs; test a selected player disconnecting while the form is open.
+- This feature is a command-opened form, not a native Tab-key replacement.
+
+## 5. Enchantment checks
 
 Use fresh vanilla items and check both visible lore and actual in-game behavior. The pack reserves two lore lines per marker and refuses an application that would exceed Bedrock's 20-line lore limit; structured `RawMessage` lore entries should remain intact.
 
@@ -61,7 +71,7 @@ Use fresh vanilla items and check both visible lore and actual in-game behavior.
 | ENC-10 | Shared effect | Equip Safeguard and Defender at different levels | The stronger active Resistance level is not replaced by the weaker one |
 | ENC-11 | Vanilla interactions | Test a totem and map in the off-hand without custom gear | Vanilla behavior remains intact |
 
-## 5. Prospector checks
+## 6. Prospector checks
 
 Test each level on supported ores, including stone/deepslate variants and Nether ores. Test both normal and Silk Touch pickaxes.
 
@@ -75,7 +85,7 @@ Test each level on supported ores, including stone/deepslate variants and Nether
 
 Prospector is randomized. Collect a reasonable number of trials for each level and record the sample size and bonus count; do not expect a small sample to equal the configured percentage exactly.
 
-## 6. Endersteel / Voidbound checks
+## 7. Endersteel / Voidbound checks
 
 Only do these checks in the disposable world, with a reliable reset path.
 
@@ -89,7 +99,7 @@ Only do these checks in the disposable world, with a reliable reset path.
 
 Mock tests cover the automatic-height sentinel, a missing spawn surface, and a liquid surface. They cannot establish real event timing, chunk availability, survival behavior, or cross-dimension teleport compatibility.
 
-## 7. Companion multiplayer checks
+## 8. Companion multiplayer checks
 
 Use at least two test players:
 
@@ -99,7 +109,7 @@ Use at least two test players:
 - Check owner association after dimension changes.
 - Observe vanilla following and defensive behavior. Do not assume proactive hostility toward every player.
 
-## 8. Basic stability / performance
+## 9. Basic stability / performance
 
 - Leave at least two players online with the pack active for 10–15 minutes.
 - Exercise normal movement, inventory changes, dimension travel, mining, and equipment swaps.
@@ -107,12 +117,12 @@ Use at least two test players:
 - Check that players without custom items are unaffected.
 - Record any noticeable tick/performance changes and the number of online players.
 
-## 9. Record results
+## 10. Record results
 
 Use [TEST-RESULTS-TEMPLATE.md](TEST-RESULTS-TEMPLATE.md). Mark every test **PASS**, **FAIL**, **BLOCKED**, or **NOT RUN**; include exact errors and reproduction steps. A feature is not in-game verified until its result is recorded against the target runtime.
 
 Passing GitHub Actions validates syntax, mocked behavior, manifest/version consistency, package structure, and checksum generation—not live game behavior.
 
-## 10. Deployment gate
+## 11. Deployment gate
 
 Do not deploy to The Cat Server until all required disposable-world checks pass, multiplayer and basic performance checks are complete, a verified backup exists, the exact tested package is identified by commit and checksum, and deployment is explicitly approved by the server owner.

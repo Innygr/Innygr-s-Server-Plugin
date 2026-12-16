@@ -233,7 +233,7 @@ test("roster paginates long player lists and ignores a closed form", async () =>
   assert.equal(h.forms.length, 1);
   assert.equal(h.forms[0].buttons.length, 21);
   assert.match(h.forms[0].body, /Page 1\/2/);
-  assert.equal(viewer.lastMessage, undefined);
+  assert.equal(viewer.lastMessage, "§a[Innygr] §rOpening the online player list.");
 });
 
 test("roster opens the next page when its navigation button is selected", async () => {
