@@ -557,6 +557,8 @@ function sendImlcpHelp(player) {
     "/imlcp:sequence_add <id> <delay_seconds> <message> — append a timed message",
     "/imlcp:sequence_run <id> — run a sequence (operator)",
     "/imlcp:sequence_stop <id> — stop a running sequence (operator)",
+    "/imlcp:sequence_clear <id> — remove sequence steps (operator)",
+    "/imlcp:sequence_delete <id> — delete a sequence (operator)",
     "/imlcp:sequence_list — list saved sequences (operator)",
     "/imlcp:spawn_template — spawn the development test entity",
   ].join("\\n"));

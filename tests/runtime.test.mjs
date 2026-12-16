@@ -142,7 +142,14 @@ function createHarness(randomValue = 0) {
     worldProperties,
     scheduled,
     timeouts,
-    fireTimeout: (id) => {\n      const item = timeouts.find((entry) => entry.id === id);\n      if (!item || item.cancelled) return false;\n      item.cancelled = true;\n      item.fn();\n      return true;\n    },\n    forms,
+    fireTimeout: (id) => {
+      const item = timeouts.find((entry) => entry.id === id);
+      if (!item || item.cancelled) return false;
+      item.cancelled = true;
+      item.fn();
+      return true;
+    },
+    forms,
     formResponses,
     EquipmentSlot,
     world,
@@ -372,6 +379,47 @@ test("roster form handles cancellation without errors", async () => {
   assert.match(viewer.lastMessage, /Opening the player list/);
 });
 
+
+
+
+test("main menu includes the evidence ledger and opens it when selected", async () => {
+  const h = createHarness();
+  const player = makePlayer();
+  h.formResponses.push({ canceled: false, selection: 4 });
+  runCommand(h, "imlcp:menu", player, []);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(h.forms.length, 1);
+  assert.ok(h.forms[0].buttons.includes("Evidence ledger"));
+  assert.match(player.lastMessage, /No evidence records have been issued/);
+});
+
+test("terminal panel includes and opens the evidence ledger", async () => {
+  const h = createHarness();
+  const player = makePlayer();
+  const values = new Map();
+  const block = {
+    getComponent: (id) => id === "minecraft:dynamic_properties" ? {
+      get: (key) => values.get(key),
+      set: (key, value) => values.set(key, value),
+    } : null,
+  };
+  h.formResponses.push({ canceled: false, selection: 3 });
+  h.blockComponents.get("imlcp:terminal_interaction").onPlayerInteract({ block, player });
+  h.flushScheduled();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(h.forms.length, 1);
+  assert.ok(h.forms[0].buttons.includes("Evidence ledger"));
+  assert.match(player.lastMessage, /No evidence records have been issued/);
+});
+
+test("system status reports evidence catalogue and broadcast sequence counts", () => {
+  const h = createHarness();
+  const player = makePlayer();
+  runCommand(h, "imlcp:status", player, []);
+  assert.match(player.lastMessage, /Evidence records configured: 0/);
+  assert.match(player.lastMessage, /Broadcast sequences configured: 0/);
+  assert.match(player.lastMessage, /Broadcast sequences running: 0/);
+});
 
 test("registers IMLCP menu, inspection, announcement, and template-mob commands", () => {
   const h = createHarness();

@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.2.0.3 — runtime test harness correction
+
+### Fixed
+- Correct the mocked timeout helper's source formatting so the Node test module parses correctly.
+- Add menu, terminal, and status regression coverage for the Evidence Ledger integration.
+
+### Validation
+- Full GitHub Actions validation is required for this corrective candidate.
+
 ## v0.2.0.2 — Evidence ledger and broadcast sequence tools
 
 ### Added
