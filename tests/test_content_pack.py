@@ -73,32 +73,60 @@ class WorldContentPackagingTests(unittest.TestCase):
             text=True,
         )
 
+    def assert_checksum_matches(self, archive_path: Path) -> bytes:
+        archive_bytes = archive_path.read_bytes()
+        sidecar = Path(str(archive_path) + ".sha256")
+        checksum, filename = sidecar.read_text(encoding="utf-8").split()
+        self.assertEqual(filename, archive_path.name)
+        self.assertEqual(checksum, hashlib.sha256(archive_bytes).hexdigest())
+        return archive_bytes
+
     def test_builder_creates_reproducible_mcaddon_and_paired_mcpacks(self):
         with TemporaryDirectory() as temporary:
             output_a = Path(temporary) / "build-a.mcaddon"
             output_b = Path(temporary) / "build-b.mcaddon"
+            version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+            behavior_path = Path(temporary) / f"InnygrWorldContent-Behavior-{version}.mcpack"
+            resource_path = Path(temporary) / f"InnygrWorldContent-Resources-{version}.mcpack"
+
             self.run_builder(output_a)
+            addon_a = self.assert_checksum_matches(output_a)
+            behavior_a = self.assert_checksum_matches(behavior_path)
+            resource_a = self.assert_checksum_matches(resource_path)
+
             self.run_builder(output_b)
+            addon_b = self.assert_checksum_matches(output_b)
+            behavior_b = self.assert_checksum_matches(behavior_path)
+            resource_b = self.assert_checksum_matches(resource_path)
 
-            addon_a = output_a.read_bytes()
-            addon_b = output_b.read_bytes()
             self.assertEqual(hashlib.sha256(addon_a).digest(), hashlib.sha256(addon_b).digest())
+            self.assertEqual(behavior_a, behavior_b)
+            self.assertEqual(resource_a, resource_b)
 
-            checksum, filename = Path(str(output_a) + ".sha256").read_text(encoding="utf-8").split()
-            self.assertEqual(filename, output_a.name)
-            self.assertEqual(checksum, hashlib.sha256(addon_a).hexdigest())
-
-            with zipfile.ZipFile(output_a) as addon:
+            with zipfile.ZipFile(io_bytes(addon_a)) as addon:
                 names = set(addon.namelist())
-                self.assertEqual(len(names), 2)
-                behavior_name = next(name for name in names if "Behavior" in name)
-                resource_name = next(name for name in names if "Resources" in name)
-                with zipfile.ZipFile(io_bytes(addon.read(behavior_name))) as behavior:
+                self.assertEqual(names, {behavior_path.name, resource_path.name})
+                self.assertFalse(any("music_wip" in name for name in names))
+
+                nested_behavior = addon.read(behavior_path.name)
+                nested_resource = addon.read(resource_path.name)
+                self.assertEqual(nested_behavior, behavior_a)
+                self.assertEqual(nested_resource, resource_a)
+
+                with zipfile.ZipFile(io_bytes(nested_behavior)) as behavior:
                     self.assertIn("entities/field_scout.json", behavior.namelist())
                     self.assertIn("blocks/signal_block.json", behavior.namelist())
-                with zipfile.ZipFile(io_bytes(addon.read(resource_name))) as resource:
+                    self.assertFalse(any("music_wip" in name for name in behavior.namelist()))
+                with zipfile.ZipFile(io_bytes(nested_resource)) as resource:
                     self.assertIn("entity/field_scout.entity.json", resource.namelist())
                     self.assertIn("textures/terrain_texture.json", resource.namelist())
+                    self.assertFalse(any("music_wip" in name for name in resource.namelist()))
+
+    def test_wip_music_workspace_is_outside_packaging_roots(self):
+        music_workspace = CONTENT / "music_wip"
+        self.assertTrue((music_workspace / "README.md").is_file())
+        self.assertFalse(music_workspace.is_relative_to(CONTENT / "behavior"))
+        self.assertFalse(music_workspace.is_relative_to(CONTENT / "resource"))
 
     def test_builder_refuses_to_write_into_repository_source(self):
         target = ROOT / "README.md"

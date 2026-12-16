@@ -1,6 +1,6 @@
 # Roadmap
 
-## Current candidate: v0.1.5.15
+## Current candidate: v0.1.5.16
 
 - [x] Establish four-part project versioning and version-named commit convention.
 - [x] Generate versioned `.mcpack` output with SHA-256 sidecar and repository-wide output-path protection.
@@ -35,6 +35,8 @@
 - [x] Add an optional paired World Content Behavior Pack + Resource Pack without changing the server-only enchantment core.
 - [x] Add passive `innygr:field_scout` and placeable `innygr:signal_block` fixtures with deterministic `.mcaddon` packaging and checksum tests.
 - [x] Add a matching `minecraft:item_visual` to Signal Block and validate its geometry/material contract in the content builder.
+- [x] Verify all three World Content artifact checksums and byte-for-byte equality between the nested and standalone `.mcpack` archives.
+- [x] Keep WIP soundtrack files in a non-packaged workspace until finalized.
 - [ ] Test feature settings persistence after BDS restart and across multiple worlds.
 - [ ] Verify per-feature and reset-all behavior in a disposable world.
 - [ ] Balance Swift and Haste effects in a disposable multiplayer world.
@@ -108,6 +110,7 @@
 - [x] Add a passive custom entity fixture and a custom block fixture.
 - [x] Add deterministic packaging for the paired `.mcpack` files and combined `.mcaddon`.
 - [ ] Replace vanilla pig and stone placeholders with original Blockbench assets.
+- [ ] Finalize original soundtrack exports and integrate them into the Resource Pack with sound-definition tests.
 - [ ] Verify Signal Block held/inventory rendering on Windows and iOS in a disposable world.
 - [ ] Verify entity rendering, block placement, loot, and pack download on Windows and iOS in a disposable world.
 - [ ] Add script-backed interactions only after their event/API contracts have dedicated tests.

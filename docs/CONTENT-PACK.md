@@ -21,6 +21,8 @@ content_pack/
 │   ├── entities/field_scout.json
 │   ├── loot_tables/blocks/signal_block.json
 │   └── manifest.json
+├── music_wip/
+│   └── README.md
 └── resource/
     ├── entity/field_scout.entity.json
     ├── texts/en_US.lang
@@ -43,7 +45,15 @@ The builder produces three deterministic, checksummed artifacts in `dist/`:
 - `InnygrWorldContent-Behavior-vMAJOR.MINOR.PATCH.BUILD.mcpack`
 - `InnygrWorldContent-Resources-vMAJOR.MINOR.PATCH.BUILD.mcpack`
 
-The combined `.mcaddon` contains the two nested `.mcpack` archives. Import it on a test client, create a disposable world, and enable **Innygr World Content**. Its Behavior Pack manifest declares the paired Resource Pack as a dependency, so the resource definitions are connected to the behavior definitions by UUID and version.
+The combined `.mcaddon` contains the two nested `.mcpack` archives. The two standalone `.mcpack` files and combined add-on each have their own SHA-256 sidecar. From `dist/`, verify all three with:
+
+```bash
+sha256sum -c InnygrWorldContent-*.sha256
+```
+
+The nested archives are byte-for-byte copies of the standalone Behavior and Resource packs; the packaging regression suite checks that relationship and all three sidecars.
+
+Import the combined `.mcaddon` on a test client, create a disposable world, and enable **Innygr World Content**. Its Behavior Pack manifest declares the paired Resource Pack as a dependency, so the resource definitions are connected to the behavior definitions by UUID and version.
 
 ## Smoke test
 
@@ -55,6 +65,12 @@ In a disposable Creative world with cheats enabled:
 ```
 
 Confirm that the Field Scout spawns, moves passively, and renders on both Windows and iOS clients. Confirm Signal Block uses its full-block held/inventory visual, then place and break it and verify its rendered form and self-drop. Inspect the content log for missing client entity, geometry, texture, or loot-table warnings.
+
+## WIP music
+
+The soundtrack is still in progress. Keep unfinished music files and source projects in `content_pack/music_wip/`; that directory is intentionally outside the Behavior and Resource pack roots, so `package_content.py` does not include it in any artifact.
+
+When tracks are ready, promote only finalized exports into the Resource Pack sound directories and add the matching sound definitions and packaging tests. The current add-on contains no soundtrack audio.
 
 ## Replacing the placeholders
 

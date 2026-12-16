@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.1.5.16 — World Content packaging integrity and music staging
+
+### Improved
+- Verify SHA-256 sidecars for the standalone Behavior Pack, standalone Resource Pack, and combined `.mcaddon` in the packaging regression suite.
+- Verify that the `.mcaddon` contains byte-for-byte copies of the standalone `.mcpack` archives.
+- Keep unfinished soundtrack files in `content_pack/music_wip/`, outside the pack-builder input roots, so WIP music cannot enter published artifacts accidentally.
+- Document the future soundtrack integration boundary without adding unfinished audio.
+
+### Validation
+- Full CI validates deterministic archives, all three sidecars, nested archive equality, and WIP audio exclusion.
 ## v0.1.5.15 — Signal Block item visual
 
 ### Improved

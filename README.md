@@ -2,18 +2,18 @@
 
 A collection of gameplay additions and server-side utilities for **Minecraft Bedrock Dedicated Server**, beginning with the **InnygrEnchantments** Behavior Pack.
 
-**Current candidate:** `v0.1.5.15` (see [VERSION](VERSION)). Development commits use the version itself as the commit subject; keep each version increment to one consolidated commit.
+**Current candidate:** `v0.1.5.16` (see [VERSION](VERSION)). Development commits use the version itself as the commit subject; keep each version increment to one consolidated commit.
 
-> **Status:** **v0.1.5.15 testing candidate.** CI and disposable-world checks must both be completed before live use. Do not install this candidate on a live world.
+> **Status:** **v0.1.5.16 testing candidate.** CI and disposable-world checks must both be completed before live use. Do not install this candidate on a live world.
 
 ## Versioning
 
-Project versions use `vMAJOR.MINOR.PATCH.BUILD`. The first three numbers are mirrored into Bedrock's three-part manifest version; the fourth number identifies the project build and appears in the package filename. For example, `v0.1.5.15` produces manifest version `[0, 1, 5]` and `InnygrEnchantments-v0.1.5.15.mcpack`.
+Project versions use `vMAJOR.MINOR.PATCH.BUILD`. The first three numbers are mirrored into Bedrock's three-part manifest version; the fourth number identifies the project build and appears in the package filename. For example, `v0.1.5.16` produces manifest version `[0, 1, 5]` and `InnygrEnchantments-v0.1.5.16.mcpack`.
 
 The package builder also writes a companion `.sha256` file. Verify a downloaded build from its directory with:
 
 ```bash
-sha256sum -c InnygrEnchantments-v0.1.5.15.mcpack.sha256
+sha256sum -c InnygrEnchantments-v0.1.5.16.mcpack.sha256
 ```
 
 ## Non-negotiable architecture
@@ -69,7 +69,7 @@ Players can summon one owner-bound vanilla wolf per dimension with `/innygr:comp
 
 ## Optional World Content
 
-The separate paired add-on currently contains a passive `innygr:field_scout` entity and a placeable `innygr:signal_block` with an explicit full-block held/inventory visual. Both use vanilla pig/stone visuals as placeholders; they are content-development fixtures, not finished assets or ARG canon. Build it with `python3 tools/package_content.py` and follow [the smoke-test guide](docs/CONTENT-PACK.md). The original enchantment Behavior Pack remains independently packaged and does not require these client resources.
+The separate paired add-on currently contains a passive `innygr:field_scout` entity and a placeable `innygr:signal_block` with an explicit full-block held/inventory visual. Both use vanilla pig/stone visuals as placeholders; they are content-development fixtures, not finished assets or ARG canon. WIP soundtrack files stay in `content_pack/music_wip/` and are not packaged until finalized. Build the add-on with `python3 tools/package_content.py` and follow [the smoke-test guide](docs/CONTENT-PACK.md). The original enchantment Behavior Pack remains independently packaged and does not require these client resources.
 
 ## Current prototypes
 
