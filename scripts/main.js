@@ -172,6 +172,16 @@ function getDimensionDisplayName(dimensionId) {
   }
 }
 
+function notifyRosterOpenFailure(player) {
+  try {
+    if (player.isValid) {
+      player.sendMessage("§c[Innygr] Could not open the player list. Close any other open form and try again.");
+    }
+  } catch {
+    // The player may have disconnected while the form was open.
+  }
+}
+
 function openPlayerRoster(player, requestedPage = 0) {
   let onlinePlayers;
   try {
@@ -179,8 +189,7 @@ function openPlayerRoster(player, requestedPage = 0) {
       left.name.localeCompare(right.name, undefined, { sensitivity: "base" })
     );
   } catch {
-    player.sendMessage("§c[Innygr] The online player list is unavailable right now.");
-    return;
+    return false;
   }
 
   const pageCount = Math.max(1, Math.ceil(onlinePlayers.length / ROSTER_PAGE_SIZE));
@@ -190,17 +199,30 @@ function openPlayerRoster(player, requestedPage = 0) {
   const hasPrevious = page > 0;
   const hasNext = page < pageCount - 1;
 
-  const form = new ActionFormData()
-    .title(`Players Online (${onlinePlayers.length})`)
-    .body(onlinePlayers.length
-      ? `Page ${page + 1}/${pageCount}. Select a player to see their current dimension.`
-      : "No players are currently online.");
+  let form;
+  try {
+    form = new ActionFormData()
+      .title(`Players Online (${onlinePlayers.length})`)
+      .body(onlinePlayers.length
+        ? `Page ${page + 1}/${pageCount}. Select a player to see their current dimension.`
+        : "No players are currently online.");
 
-  for (const onlinePlayer of pagePlayers) form.button(onlinePlayer.name);
-  if (hasPrevious) form.button("← Previous page");
-  if (hasNext) form.button("Next page →");
+    for (const onlinePlayer of pagePlayers) form.button(onlinePlayer.name);
+    if (hasPrevious) form.button("← Previous page");
+    if (hasNext) form.button("Next page →");
+  } catch {
+    return false;
+  }
 
-  form.show(player).then((response) => {
+  let responsePromise;
+  try {
+    responsePromise = form.show(player);
+  } catch {
+    // ActionFormData.show can throw before returning its Promise.
+    return false;
+  }
+
+  responsePromise.then((response) => {
     if (!player.isValid || response.canceled || response.selection === undefined) return;
     if (response.selection < pagePlayers.length) {
       const selectedPlayer = pagePlayers[response.selection];
@@ -217,23 +239,17 @@ function openPlayerRoster(player, requestedPage = 0) {
     let navigationIndex = pagePlayers.length;
     if (hasPrevious) {
       if (response.selection === navigationIndex) {
-        openPlayerRoster(player, page - 1);
+        if (!openPlayerRoster(player, page - 1)) notifyRosterOpenFailure(player);
         return;
       }
       navigationIndex += 1;
     }
     if (hasNext && response.selection === navigationIndex) {
-      openPlayerRoster(player, page + 1);
+      if (!openPlayerRoster(player, page + 1)) notifyRosterOpenFailure(player);
     }
-  }).catch(() => {
-    try {
-      if (player.isValid) {
-        player.sendMessage("§c[Innygr] Could not open the player list. Close any other open form and try again.");
-      }
-    } catch {
-      // The player may have disconnected while the form was open.
-    }
-  });
+  }).catch(() => notifyRosterOpenFailure(player));
+
+  return true;
 }
 
 function getEquippable(player) {
@@ -690,8 +706,10 @@ system.beforeEvents.startup.subscribe((event) => {
         return commandResult(CustomCommandStatus.Failure, "Run this command in-game as a player.");
       }
       return queuePlayerAction(player, () => {
-        openPlayerRoster(player);
-        return commandResult(CustomCommandStatus.Success, "Opening the online player list.");
+        const opened = openPlayerRoster(player);
+        return opened
+          ? commandResult(CustomCommandStatus.Success, "Opening the online player list.")
+          : commandResult(CustomCommandStatus.Failure, "Could not open the player list. Close any other open form and try again.");
       });
     }
   );

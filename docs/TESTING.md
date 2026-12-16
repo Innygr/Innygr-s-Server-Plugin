@@ -1,16 +1,16 @@
-# v0.1.5.5 disposable-world test guide
+# v0.1.5.6 disposable-world test guide
 
-This guide is for the **v0.1.5.5 testing candidate**. It is not a live-server deployment guide. **Do not install this pack into The Cat Server's live world during testing.**
+This guide is for the **v0.1.5.6 testing candidate**. It is not a live-server deployment guide. **Do not install this pack into The Cat Server's live world during testing.**
 
 ## 1. Identify the exact candidate
 
-The repository's `VERSION` file must read `v0.1.5.5`. Use the GitHub Actions artifact named `InnygrEnchantments-v0.1.5.5` from the successful workflow run for the candidate commit, or build locally:
+The repository's `VERSION` file must read `v0.1.5.6`. Use the GitHub Actions artifact named `InnygrEnchantments-v0.1.5.6` from the successful workflow run for the candidate commit, or build locally:
 
 ```bash
 cat VERSION
 python3 tools/package_pack.py
 cd dist
-sha256sum -c InnygrEnchantments-v0.1.5.5.mcpack.sha256
+sha256sum -c InnygrEnchantments-v0.1.5.6.mcpack.sha256
 ```
 
 Record the full commit SHA and package SHA-256 in [the results template](TEST-RESULTS-TEMPLATE.md). Do not mix a package from one commit with a report for another. The package contains only `manifest.json` and `scripts/main.js`; the checksum is a separate sidecar.
@@ -51,6 +51,7 @@ Test with an operator and a normal player. Record the actual response and whethe
 - Test a list longer than 20 players and verify previous/next-page navigation.
 - Select players in the Overworld, Nether, and End and check their dimension labels.
 - Close the form and confirm no extra action occurs; test a selected player disconnecting while the form is open.
+- Attempt to open the roster while another dialog is already open; verify that synchronous and asynchronous form errors produce a clear failure message instead of a false success acknowledgement.
 - This feature is a command-opened form, not a native Tab-key replacement.
 
 ## 5. Enchantment checks

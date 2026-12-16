@@ -1,6 +1,6 @@
 # Roadmap
 
-## Current candidate: v0.1.5.5
+## Current candidate: v0.1.5.6
 
 - [x] Establish four-part project versioning and version-named commit convention.
 - [x] Generate versioned `.mcpack` output with SHA-256 sidecar and repository-wide output-path protection.
@@ -15,6 +15,9 @@
 - [x] Add runtime and pack-contract coverage for roster registration, sorting, selection, pagination, and disconnected players.
 - [x] Add Surefooted I–III to boots, reducing only fall damage by 25% / 50% / 75% through the before-hurt event.
 - [x] Add runtime checks for all three Surefooted levels and non-fall/unmarked-item behavior.
+- [x] Handle synchronous `ActionFormData.show` exceptions and asynchronous form rejections without returning a false success result.
+- [x] Add runtime cases for roster form failures, world-query errors, empty-roster snapshots, and malformed Surefooted damage values.
+- [ ] Verify form error behavior on Windows and iOS clients in a disposable world.
 - [ ] Verify Surefooted balance and event behavior in a disposable world.
 - [ ] Verify the roster form on Windows and iOS Bedrock clients.
 - [ ] Complete disposable-world verification on the target Bedrock runtime.

@@ -28,6 +28,8 @@ function createHarness(randomValue = 0) {
   const scheduled = [];
   const forms = [];
   let nextFormResponse = { canceled: true };
+  let nextFormError = null;
+  let nextFormRejection = false;
   const math = Object.create(Math);
   math.random = () => randomValue;
   const EquipmentSlot = {
@@ -73,6 +75,15 @@ function createHarness(randomValue = 0) {
     button(value) { this.data.buttons.push(value); return this; }
     show(player) {
       assertWorldWritable("ActionFormData.show");
+      if (nextFormError) {
+        const error = nextFormError;
+        nextFormError = null;
+        throw error;
+      }
+      if (nextFormRejection) {
+        nextFormRejection = false;
+        return Promise.reject(new Error("Simulated form rejection"));
+      }
       this.data.player = player.name;
       forms.push(this.data);
       const response = nextFormResponse;
@@ -106,6 +117,8 @@ function createHarness(randomValue = 0) {
     scheduled,
     forms,
     setFormResponse: (response) => { nextFormResponse = response; },
+    setFormError: (error) => { nextFormError = error; },
+    setFormRejection: () => { nextFormRejection = true; },
     EquipmentSlot,
     world,
     invokeCommand: (name, player, args) => {
@@ -234,6 +247,48 @@ test("roster paginates long player lists and ignores a closed form", async () =>
   assert.equal(h.forms[0].buttons.length, 21);
   assert.match(h.forms[0].body, /Page 1\/2/);
   assert.equal(viewer.lastMessage, "§a[Innygr] §rOpening the online player list.");
+});
+
+
+test("roster reports a synchronous ActionFormData.show failure accurately", () => {
+  const h = createHarness();
+  const viewer = makePlayer();
+  h.world.getPlayers = () => [viewer];
+  h.setFormError(new Error("Form is already open"));
+  runCommand(h, "innygr:roster", viewer, []);
+  assert.match(viewer.lastMessage, /Could not open the player list/);
+  assert.doesNotMatch(viewer.lastMessage, /Opening the online player list/);
+});
+
+test("roster reports a rejected ActionFormData.show promise", async () => {
+  const h = createHarness();
+  const viewer = makePlayer();
+  h.world.getPlayers = () => [viewer];
+  h.setFormRejection();
+  runCommand(h, "innygr:roster", viewer, []);
+  await Promise.resolve();
+  assert.match(viewer.lastMessage, /Could not open the player list/);
+});
+
+test("roster reports online-player lookup failure without claiming it opened", () => {
+  const h = createHarness();
+  const viewer = makePlayer();
+  h.world.getPlayers = () => { throw new Error("World query unavailable"); };
+  runCommand(h, "innygr:roster", viewer, []);
+  assert.match(viewer.lastMessage, /Could not open the player list/);
+});
+
+test("roster handles an empty online-player snapshot", async () => {
+  const h = createHarness();
+  const viewer = makePlayer();
+  h.world.getPlayers = () => [viewer];
+  h.setFormResponse({ canceled: true });
+  runCommand(h, "innygr:roster", viewer, []);
+  await Promise.resolve();
+  assert.equal(h.forms.length, 1);
+  assert.equal(h.forms[0].title, "Players Online (1)");
+  assert.equal(h.forms[0].buttons.length, 1);
+  assert.equal(h.forms[0].buttons[0], "Tester");
 });
 
 test("roster opens the next page when its navigation button is selected", async () => {
@@ -581,6 +636,24 @@ test("Surefooted does not alter other damage or unmarked boots", () => {
   };
   h.callbacks.voidbound(fireEvent);
   assert.equal(fireEvent.damage, 10);
+});
+
+
+test("Surefooted ignores zero, negative, non-finite, and non-numeric damage values", () => {
+  const h = createHarness();
+  for (const damage of [0, -1, Number.NaN, Number.POSITIVE_INFINITY, "10"]) {
+    const player = makePlayer({
+      Feet: makeItem("minecraft:diamond_boots", ["§0[IE:surefooted:3]"]),
+    });
+    const event = {
+      hurtEntity: player,
+      damageSource: { cause: "fall" },
+      damage,
+      cancel: false,
+    };
+    h.callbacks.voidbound(event);
+    assert.equal(event.damage, damage);
+  }
 });
 
 test("Voidbound resolves the automatic spawn height before cancelling void damage", () => {

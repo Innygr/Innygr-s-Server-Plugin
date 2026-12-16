@@ -41,6 +41,9 @@ class BehaviorPackContractTests(unittest.TestCase):
         self.assertIn("CommandPermissionLevel.Any", command)
         self.assertIn("cheatsRequired: false", command)
         self.assertIn("ROSTER_PAGE_SIZE = 20", SCRIPT)
+        self.assertIn("responsePromise = form.show(player)", SCRIPT)
+        self.assertIn("catch {\n    // ActionFormData.show can throw before returning its Promise.", SCRIPT)
+        self.assertIn("responsePromise.then((response)", SCRIPT)
 
     def test_pack_has_no_client_resource_assets(self):
         self.assertFalse((ROOT / "textures").exists())

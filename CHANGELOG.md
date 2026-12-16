@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.1.5.6 — testing candidate
+
+### Improved
+- Handle `ActionFormData.show()` failures whether the method throws synchronously or its returned Promise rejects.
+- Return an accurate failure result when the online-player query, form construction, or initial form submission fails; no false "Opening" success message is sent.
+- Handle failures when the user navigates between roster pages.
+- Expand runtime coverage for synchronous and asynchronous form failures, world-query failure, and empty-roster snapshots.
+- Add Surefooted edge tests for zero, negative, non-finite, and non-numeric damage values.
+
+### Validation
+- CI validates JavaScript syntax, mocked runtime behavior, pack contracts, deterministic package creation, and SHA-256 verification.
+- Client behavior still needs a disposable-world check.
+
+### Not included
+- No live-server deployment or IMLCP branch changes.
+
 ## v0.1.5.5 — testing candidate
 
 ### Added
