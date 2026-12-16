@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.1.5.7 — testing candidate
+
+### Validation improvements
+- Make the asynchronous roster-rejection test wait for the promise chain to settle before checking the user-visible error.
+- Retain distinct coverage for synchronous `show()` exceptions and asynchronously rejected form requests.
+
+### Validation
+- The candidate must pass the complete GitHub Actions suite before its artifact is considered usable.
+- Actual Bedrock form behavior still requires Windows/iOS disposable-world testing.
+
 ## v0.1.5.6 — testing candidate
 
 ### Improved

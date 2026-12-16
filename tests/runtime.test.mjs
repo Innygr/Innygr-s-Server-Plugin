@@ -266,7 +266,7 @@ test("roster reports a rejected ActionFormData.show promise", async () => {
   h.world.getPlayers = () => [viewer];
   h.setFormRejection();
   runCommand(h, "innygr:roster", viewer, []);
-  await Promise.resolve();
+  await new Promise((resolve) => setImmediate(resolve));
   assert.match(viewer.lastMessage, /Could not open the player list/);
 });
 
