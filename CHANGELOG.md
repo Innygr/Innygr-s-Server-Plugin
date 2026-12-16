@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.2.0.1 — Spectator telemetry export
+
+### Added
+- Add operator command `/imlcp:telemetry <enable|disable|status>` with a world-persisted opt-in toggle.
+- Emit one structured `IMLCP_TELEMETRY_V1` JSON snapshot per second while enabled.
+- Export player display name, dimension, position, rotation, velocity, and runtime entity ID.
+- Export bounded nearby non-air block snapshots around up to four players using stable `BlockVolume` and `Dimension.getBlocks` APIs.
+- Cap snapshots by player count and per-region block count; omit unloaded chunks rather than forcing chunk loads.
+- Add runtime and static regression coverage for toggle behavior, JSON schema, block data, and query failures.
+- Document telemetry schema, resource limits, privacy and future MCServerKonsole integration.
+
+### Limitations
+- The feed is written to the BDS log; no HTTP/WebSocket viewer endpoint is included yet.
+- Snapshots cover small loaded regions, not the full world. Entity animations, custom rendering, lighting, and block states are not exported.
+- Telemetry is disabled by default and should be treated as privileged server data.
+
 ## v0.2.0.0 — IMLCP systems and content scaffolding
 
 ### Added

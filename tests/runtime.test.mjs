@@ -26,8 +26,13 @@ function createHarness(randomValue = 0) {
   const commands = new Map();
   const enums = new Map();
   const blockComponents = new Map();
+  const worldProperties = new Map();
   const scheduled = [];
   const broadcasts = [];
+  const telemetryLines = [];
+  class BlockVolume {
+    constructor(from, to) { this.from = from; this.to = to; }
+  }
   const forms = [];
   const formResponses = [];
   class ActionFormData {
@@ -63,6 +68,12 @@ function createHarness(randomValue = 0) {
       playerSpawn: { subscribe: (fn) => { callbacks.playerSpawn = fn; } },
     },
     getPlayers: () => [],
+    getDynamicProperty: (identifier) => worldProperties.get(identifier),
+    setDynamicProperty: (identifier, value) => {
+      assertWorldWritable("World.setDynamicProperty");
+      if (value === undefined || value === null) worldProperties.delete(identifier);
+      else worldProperties.set(identifier, value);
+    },
     sendMessage: (message) => broadcasts.push(message),
     getDefaultSpawnLocation: () => defaultSpawn,
     setDefaultSpawnLocation: (location) => { defaultSpawn = location; },
@@ -71,8 +82,12 @@ function createHarness(randomValue = 0) {
   };
   const system = {
     beforeEvents: { startup: { subscribe: (fn) => { callbacks.startup = fn; } } },
+    currentTick: 1234,
     run: (fn) => scheduled.push(fn),
-    runInterval: (fn) => { callbacks.interval = fn; },
+    runInterval: (fn) => {
+      if (!callbacks.interval) callbacks.interval = fn;
+      else callbacks.telemetryInterval = fn;
+    },
   };
   class ItemStack {
     constructor(typeId, amount = 1) {
@@ -90,8 +105,10 @@ function createHarness(randomValue = 0) {
     EquipmentSlot,
     ItemStack,
     ActionFormData,
+    BlockVolume,
     system,
     world,
+    console: { warn: (message) => telemetryLines.push(message) },
     Math: math,
   };
   vm.runInNewContext(source, context, { filename: sourcePath });
@@ -110,6 +127,8 @@ function createHarness(randomValue = 0) {
     enums,
     blockComponents,
     broadcasts,
+    telemetryLines,
+    worldProperties,
     scheduled,
     forms,
     formResponses,
@@ -185,8 +204,17 @@ function makePlayer(equipment = {}) {
     dimension: {
       id: "overworld",
       getEntities: () => [],
+      getBlocks: (volume, options, allowUnloadedChunks) => ({
+        volume,
+        options,
+        allowUnloadedChunks,
+        getBlockLocationIterator: () => [{ x: 8, y: 70, z: 8 }],
+      }),
+      getBlock: () => ({ typeId: "minecraft:stone" }),
       spawnEntity: () => { throw new Error("not used in this test"); },
     },
+    getRotation: () => ({ x: 12, y: 35 }),
+    getVelocity: () => ({ x: 0.25, y: 0, z: -0.5 }),
     getComponent: (component) => component === "equippable" ? {
       getEquipment: (slot) => slots.get(slot),
       setEquipment: (slot, item) => { assertWorldWritable('Equippable.setEquipment'); slots.set(slot, item); },
@@ -342,6 +370,71 @@ test("registers IMLCP menu, inspection, announcement, and template-mob commands"
   assert.equal(h.commands.get("imlcp:announce").definition.permissionLevel, 1);
   assert.equal(h.commands.get("imlcp:spawn_template").definition.permissionLevel, 1);
   assert.ok(h.blockComponents.has("imlcp:terminal_interaction"));
+});
+
+
+test("telemetry command is admin-only and persists its enabled setting", () => {
+  const h = createHarness();
+  const admin = makePlayer();
+  assert.equal(h.commands.get("imlcp:telemetry").definition.permissionLevel, 1);
+  assert.deepEqual(
+    Array.from(h.enums.get("imlcp:telemetry_action")),
+    ["enable", "disable", "status"]
+  );
+  runCommand(h, "imlcp:telemetry", admin, ["enable"]);
+  assert.equal(h.world.getDynamicProperty("imlcp:telemetry_enabled"), true);
+  runCommand(h, "imlcp:telemetry", admin, ["status"]);
+  assert.match(admin.lastMessage, /telemetry is enabled/);
+  runCommand(h, "imlcp:telemetry", admin, ["disable"]);
+  assert.equal(h.world.getDynamicProperty("imlcp:telemetry_enabled"), false);
+  assert.match(admin.lastMessage, /telemetry disabled/);
+});
+
+test("spectator telemetry is disabled by default", () => {
+  const h = createHarness();
+  h.callbacks.telemetryInterval();
+  assert.equal(h.telemetryLines.length, 0);
+});
+
+test("spectator telemetry emits player motion and bounded loaded block regions", () => {
+  const h = createHarness();
+  const player = makePlayer();
+  player.name = "TestGamertag";
+  player.setDynamicProperty("imlcp:display_alias", "UnidentifiedPerson");
+  h.world.getPlayers = () => [player];
+
+  runCommand(h, "imlcp:telemetry", makePlayer(), ["enable"]);
+  h.callbacks.telemetryInterval();
+
+  assert.equal(h.telemetryLines.length, 1);
+  assert.ok(h.telemetryLines[0].startsWith("IMLCP_TELEMETRY_V1 "));
+  const payload = JSON.parse(h.telemetryLines[0].slice("IMLCP_TELEMETRY_V1 ".length));
+  assert.equal(payload.schema, "imlcp.telemetry.v1");
+  assert.equal(payload.tick, 1234);
+  assert.equal(payload.totalPlayers, 1);
+  assert.equal(payload.players[0].name, "UnidentifiedPerson");
+  assert.equal(payload.players[0].dimension, "overworld");
+  assert.deepEqual({ ...payload.players[0].position }, { x: 10, y: 70, z: 10 });
+  assert.deepEqual({ ...payload.players[0].rotation }, { pitch: 12, yaw: 35 });
+  assert.deepEqual({ ...payload.players[0].velocity }, { x: 0.25, y: 0, z: -0.5 });
+  assert.equal(payload.blockRegions.length, 1);
+  assert.equal(payload.blockRegions[0].loadedOnly, true);
+  assert.equal(payload.blockRegions[0].blocks[0].typeId, "minecraft:stone");
+  assert.equal(payload.capabilities.fullWorldExport, false);
+  assert.equal(payload.capabilities.entityAnimations, false);
+});
+
+test("spectator telemetry survives failed block-region queries and still exports players", () => {
+  const h = createHarness();
+  const player = makePlayer();
+  player.dimension.getBlocks = () => { throw new Error("chunk query failed"); };
+  h.world.getPlayers = () => [player];
+  runCommand(h, "imlcp:telemetry", makePlayer(), ["enable"]);
+  h.callbacks.telemetryInterval();
+  const payload = JSON.parse(h.telemetryLines[0].slice("IMLCP_TELEMETRY_V1 ".length));
+  assert.equal(payload.players.length, 1);
+  assert.equal(payload.blockRegions.length, 1);
+  assert.equal(payload.blockRegions[0].error, "block_snapshot_unavailable");
 });
 
 test("operator announcement broadcasts plain text and rejects formatting injection", () => {

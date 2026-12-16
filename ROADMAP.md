@@ -1,6 +1,6 @@
 # Roadmap
 
-## Current candidate: v0.2.0.0 (IMLCP branch)
+## Current candidate: v0.2.0.1 (IMLCP branch)
 
 ### IMLCP services
 - [x] Add persistent overhead display aliases and reset support.

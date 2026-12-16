@@ -2,7 +2,7 @@
 
 A Minecraft **Bedrock Dedicated Server** add-on project containing gameplay utilities, server-side scripting, and the separate **IMLCP** ARG systems branch.
 
-**Current IMLCP candidate:** `v0.2.0.0`. This candidate is isolated on the `IMLCP` branch and is not merged into `development`.
+**Current IMLCP candidate:** `v0.2.0.1`. This candidate is isolated on the `IMLCP` branch and is not merged into `development`.
 
 > **Testing status:** Automated checks are required before packaging. Disposable-world and Windows/iOS multiplayer verification are still outstanding. Do not install an unverified candidate on the live world.
 
@@ -34,6 +34,7 @@ Player-facing commands:
 /imlcp:status
 /imlcp:identity
 /imlcp:roster
+/imlcp:telemetry status
 ```
 
 Operator commands:
@@ -49,6 +50,18 @@ Operator commands:
 Aliases are stored on player entities and applied to overhead name tags. The IMLCP roster and interfaces display aliases where configured. This does **not** replace the authenticated Xbox gamertag in vanilla chat, the native Bedrock player list, vanilla join/leave announcements, or server logs. An alias is a presentation name, not anonymity from the server owner.
 
 The native Bedrock join/leave notices are not currently suppressed. The Script API events let us react to player connections, but a reliable supported cancellation path for the built-in notice has not been implemented.
+
+## Spectator telemetry
+
+Operator-only command:
+
+```text
+/imlcp:telemetry <enable|disable|status>
+```
+
+When enabled, IMLCP writes one bounded `IMLCP_TELEMETRY_V1` JSON snapshot per second to the BDS log. It includes player position, rotation, velocity, display name, and a small loaded-block region around up to four players. It is disabled by default. See [the telemetry protocol and limits](docs/SPECTATOR-TELEMETRY.md).
+
+This is the data-export foundation for a future browser viewer, not yet a full 3D spectator client. It does not export the full world, entity animations, or client rendering assets. Keep the BDS logs protected because telemetry contains player locations and display names.
 
 ## IMLCP content fixtures
 

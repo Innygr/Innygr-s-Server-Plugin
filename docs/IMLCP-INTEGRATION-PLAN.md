@@ -11,6 +11,7 @@ IMLCP (Intermediate Level Containment Program) is the ARG-oriented branch of the
 - IMLCP menu, help, and status views.
 - Operator identity inspection and plain-text IMLCP announcements.
 - An interactive `imlcp:terminal` custom block with per-block dynamic-property interaction count.
+- An opt-in spectator telemetry feed with bounded player-motion and loaded-block snapshots.
 - A passive `imlcp:template_mob` development entity, paired with a client entity definition.
 - Paired Behavior Pack and Resource Pack packaging, plus combined `.mcaddon` output.
 - Automated runtime and package checks.
@@ -58,6 +59,12 @@ The current texture mapping points to the vanilla stone texture as a temporary p
 The `imlcp:template_mob` entity is a passive development fixture. Its Behavior Pack definition controls its simple movement and look-around behavior; its Resource Pack client entity definition references the vanilla pig geometry, texture, and animation resources. The paired identifiers must remain identical.
 
 Use `/imlcp:spawn_template` to test the pipeline. Do not treat this fixture as ARG canon.
+
+## Spectator telemetry prototype
+
+The operator-only command `/imlcp:telemetry <enable|disable|status>` controls an opt-in stream that logs one `IMLCP_TELEMETRY_V1` JSON snapshot per second. It includes player coordinates, rotation, velocity, display names, and small loaded-block snapshots around up to four players. Player count and block counts are capped; unloaded chunks are omitted. Telemetry defaults to off. See [the telemetry protocol](SPECTATOR-TELEMETRY.md).
+
+This is an export layer, not a finished viewer. The next step is an authenticated parser/streaming endpoint in mcserverkonsole, followed by a browser renderer. It does not yet export the whole world, entity animations, block states, lighting, or client assets.
 
 ## Browser spectator view
 

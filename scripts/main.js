@@ -8,6 +8,7 @@ import {
   system,
   world,
 } from "@minecraft/server";
+import { BlockVolume } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
 
 const PACK_PREFIX = "§0[IE:";
@@ -15,6 +16,11 @@ const MAX_LORE_LINES = 20;
 const IMLCP_ALIAS_PROPERTY = "imlcp:display_alias";
 const IMLCP_MAX_ALIAS_LENGTH = 32;
 const IMLCP_MAX_ROSTER_ENTRIES = 100;
+const IMLCP_TELEMETRY_ENABLED_PROPERTY = "imlcp:telemetry_enabled";
+const IMLCP_TELEMETRY_PREFIX = "IMLCP_TELEMETRY_V1 ";
+const IMLCP_TELEMETRY_MAX_PLAYERS = 32;
+const IMLCP_TELEMETRY_BLOCK_RADIUS = 4;
+const IMLCP_TELEMETRY_BLOCKS_PER_REGION = 320;
 const ROMAN_LEVELS = ["", "I", "II", "III"];
 
 const ENCHANTMENT_DEFINITIONS = {
@@ -307,6 +313,154 @@ function openPlayerRoster(player) {
 }
 
 
+function isTelemetryEnabled() {
+  try {
+    return world.getDynamicProperty(IMLCP_TELEMETRY_ENABLED_PROPERTY) === true;
+  } catch {
+    return false;
+  }
+}
+
+function roundTelemetryNumber(value) {
+  return Number.isFinite(value) ? Math.round(value * 100) / 100 : 0;
+}
+
+function getPlayerTelemetry(player) {
+  const location = player.location;
+  const rotation = player.getRotation();
+  const velocity = player.getVelocity();
+  return {
+    id: player.id,
+    name: getDisplayName(player),
+    dimension: player.dimension.id,
+    position: {
+      x: roundTelemetryNumber(location.x),
+      y: roundTelemetryNumber(location.y),
+      z: roundTelemetryNumber(location.z),
+    },
+    rotation: {
+      pitch: roundTelemetryNumber(rotation.x),
+      yaw: roundTelemetryNumber(rotation.y),
+    },
+    velocity: {
+      x: roundTelemetryNumber(velocity.x),
+      y: roundTelemetryNumber(velocity.y),
+      z: roundTelemetryNumber(velocity.z),
+    },
+  };
+}
+
+function getPlayerBlockRegion(player) {
+  const location = player.location;
+  const dimension = player.dimension;
+  const center = {
+    x: Math.floor(location.x),
+    y: Math.floor(location.y),
+    z: Math.floor(location.z),
+  };
+  const radius = IMLCP_TELEMETRY_BLOCK_RADIUS;
+  const from = { x: center.x - radius, y: center.y - 2, z: center.z - radius };
+  const to = { x: center.x + radius, y: center.y + 3, z: center.z + radius };
+  const result = {
+    dimension: dimension.id,
+    center,
+    bounds: { from: from, to: to },
+    blocks: [],
+    truncated: false,
+    loadedOnly: true,
+  };
+
+  try {
+    const volume = new BlockVolume(from, to);
+    const matchingBlocks = dimension.getBlocks(
+      volume,
+      { excludeTypes: ["minecraft:air"] },
+      true
+    );
+    const iterator = matchingBlocks.getBlockLocationIterator();
+    for (const blockLocation of iterator) {
+      if (result.blocks.length >= IMLCP_TELEMETRY_BLOCKS_PER_REGION) {
+        result.truncated = true;
+        break;
+      }
+      const block = dimension.getBlock(blockLocation);
+      if (!block || block.typeId === "minecraft:air") continue;
+      result.blocks.push({
+        x: blockLocation.x,
+        y: blockLocation.y,
+        z: blockLocation.z,
+        typeId: block.typeId,
+      });
+    }
+  } catch {
+    result.error = "block_snapshot_unavailable";
+  }
+  return result;
+}
+
+function emitSpectatorTelemetry() {
+  if (!isTelemetryEnabled()) return;
+  try {
+    const online = world.getPlayers();
+    const players = [];
+    const blockRegions = [];
+    const cappedPlayers = online.slice(0, IMLCP_TELEMETRY_MAX_PLAYERS);
+    for (const player of cappedPlayers) {
+      try { players.push(getPlayerTelemetry(player)); } catch {
+        // Skip an entity that became invalid during the snapshot.
+      }
+    }
+    // Block reads are bounded and limited to the first four online players.
+    // Each query checks a small region and includes loaded chunks only.
+    for (const player of cappedPlayers.slice(0, 4)) {
+      try { blockRegions.push(getPlayerBlockRegion(player)); } catch {
+        // Keep player motion data even when a block query fails.
+      }
+    }
+    const payload = {
+      schema: "imlcp.telemetry.v1",
+      tick: system.currentTick,
+      timestamp: Date.now(),
+      totalPlayers: online.length,
+      playersTruncated: online.length > IMLCP_TELEMETRY_MAX_PLAYERS,
+      players: players,
+      blockRegions: blockRegions,
+      capabilities: {
+        playerPosition: true,
+        playerRotation: true,
+        playerVelocity: true,
+        loadedBlockSnapshots: true,
+        entityAnimations: false,
+        fullWorldExport: false,
+      },
+    };
+    console.warn(IMLCP_TELEMETRY_PREFIX + JSON.stringify(payload));
+  } catch {
+    // Telemetry must never interrupt normal server ticks.
+  }
+}
+
+function setSpectatorTelemetry(action) {
+  if (action === "status") {
+    return commandResult(
+      CustomCommandStatus.Success,
+      "Spectator telemetry is " + (isTelemetryEnabled() ? "enabled." : "disabled.")
+    );
+  }
+  const enabled = action === "enable";
+  try {
+    world.setDynamicProperty(IMLCP_TELEMETRY_ENABLED_PROPERTY, enabled);
+  } catch {
+    return commandResult(CustomCommandStatus.Failure, "Could not save the spectator telemetry setting.");
+  }
+  return commandResult(
+    CustomCommandStatus.Success,
+    enabled
+      ? "Spectator telemetry enabled. Structured snapshots are now written to the BDS log."
+      : "Spectator telemetry disabled."
+  );
+}
+
 function getImlcpStatusText() {
   const online = world.getPlayers();
   const aliased = online.filter((player) => getStoredAlias(player)).length;
@@ -317,6 +471,7 @@ function getImlcpStatusText() {
     "Identity store: player dynamic properties",
     "Terminal block: imlcp:terminal",
     "Template entity: imlcp:template_mob",
+    "Spectator telemetry: " + (isTelemetryEnabled() ? "enabled" : "disabled"),
   ].join("\\n");
 }
 
@@ -1002,6 +1157,26 @@ system.beforeEvents.startup.subscribe((event) => {
     }
   );
 
+  registry.registerEnum("imlcp:telemetry_action", ["enable", "disable", "status"]);
+  registry.registerCommand(
+    {
+      name: "imlcp:telemetry",
+      description: "Enable, disable, or inspect the web-spectator telemetry feed.",
+      permissionLevel: CommandPermissionLevel.Admin,
+      cheatsRequired: false,
+      mandatoryParameters: [
+        { type: CustomCommandParamType.Enum, name: "imlcp:telemetry_action" },
+      ],
+    },
+    (origin, args) => {
+      const admin = origin.sourceEntity;
+      if (!admin || admin.typeId !== "minecraft:player") {
+        return commandResult(CustomCommandStatus.Failure, "Run this command in-game as an operator.");
+      }
+      return queuePlayerAction(admin, () => setSpectatorTelemetry(args[0]));
+    }
+  );
+
   registry.registerCommand(
     {
       name: "imlcp:spawn_template",
@@ -1203,3 +1378,6 @@ system.runInterval(() => {
     updatePlayerEnchantments(player);
   }
 }, 20);
+
+// Export bounded spectator data once per second only when an operator enables it.
+system.runInterval(emitSpectatorTelemetry, 20);
