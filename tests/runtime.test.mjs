@@ -178,7 +178,9 @@ function makeItem(typeId, lore = [], options = {}) {
 function makePlayer(equipment = {}) {
   const effects = new Map();
   const slots = new Map(Object.entries(equipment));
+  const health = { currentValue: 20, effectiveMax: 20 };
   const player = {
+    health,
     id: "player-1",
     name: "Tester",
     typeId: "minecraft:player",
@@ -188,10 +190,16 @@ function makePlayer(equipment = {}) {
       getEntities: () => [],
       spawnEntity: () => { throw new Error("not used in this test"); },
     },
-    getComponent: (component) => component === "equippable" ? {
-      getEquipment: (slot) => slots.get(slot),
-      setEquipment: (slot, item) => { assertWorldWritable('Equippable.setEquipment'); slots.set(slot, item); },
-    } : null,
+    getComponent: (component) => {
+      if (component === "equippable") {
+        return {
+          getEquipment: (slot) => slots.get(slot),
+          setEquipment: (slot, item) => { assertWorldWritable('Equippable.setEquipment'); slots.set(slot, item); },
+        };
+      }
+      if (component === "minecraft:health") return health;
+      return null;
+    },
     getEffect: (id) => effects.get(id),
     addEffect: (id, duration, options) => effects.set(id, {
       amplifier: options.amplifier, duration,
@@ -268,13 +276,13 @@ test("settings form offers reset-all and restores all feature defaults", async (
   const admin = makePlayer();
   h.world.setDynamicProperty("innygr:feature_vitality", false);
   h.world.setDynamicProperty("innygr:feature_haste", false);
-  h.setFormResponse({ canceled: false, selection: 14 });
+  h.setFormResponse({ canceled: false, selection: 15 });
 
   runCommand(h, "innygr:settings", admin, []);
   await new Promise((resolve) => setImmediate(resolve));
 
   assert.equal(h.forms.length, 2);
-  assert.match(h.forms[0].buttons[14], /Reset all to defaults/);
+  assert.match(h.forms[0].buttons[15], /Reset all to defaults/);
   assert.equal(h.world.getDynamicProperty("innygr:feature_vitality"), undefined);
   assert.equal(h.world.getDynamicProperty("innygr:feature_haste"), undefined);
   assert.match(admin.lastMessage, /All world feature settings were reset/);
@@ -557,6 +565,8 @@ test("all enchantments accept levels I-III only in their intended equipment slot
     surefooted: "Surefooted",
     swift: "Swift",
     haste: "Haste",
+    health_synergy: "Health Synergy",
+    resilience: "Resilience",
     defender: "Defender",
     water_affinity: "Water Affinity",
   };
@@ -570,6 +580,8 @@ test("all enchantments accept levels I-III only in their intended equipment slot
     ["surefooted", "Feet", "minecraft:diamond_boots"],
     ["swift", "Feet", "minecraft:diamond_boots"],
     ["haste", "Mainhand", "minecraft:diamond_pickaxe"],
+    ["health_synergy", "Chest", "minecraft:diamond_chestplate"],
+    ["resilience", "Chest", "minecraft:diamond_chestplate"],
     ["defender", "Offhand", "minecraft:shield"],
     ["water_affinity", "Offhand", "minecraft:nautilus_shell"],
   ];
@@ -841,6 +853,64 @@ test("Surefooted does not alter other damage or unmarked boots", () => {
   assert.equal(fireEvent.damage, 10);
 });
 
+
+test("Resilience I-III reduces damage by 10, 20, and 30 percent at half health", () => {
+  for (const [level, expectedDamage] of [[1, 9], [2, 8], [3, 7]]) {
+    const h = createHarness();
+    const chest = makeItem("minecraft:diamond_chestplate", [
+      `§0[IE:resilience:${level}]`,
+    ]);
+    const player = makePlayer({ Chest: chest });
+    player.health.currentValue = 10;
+    const event = {
+      hurtEntity: player,
+      damageSource: { cause: "entityAttack" },
+      damage: 10,
+      cancel: false,
+    };
+
+    h.callbacks.voidbound(event);
+    assert.equal(event.damage, expectedDamage);
+    assert.equal(event.cancel, false);
+  }
+});
+
+test("Resilience stays inactive above half health, without its marker, or when disabled", () => {
+  const h = createHarness();
+  const chest = makeItem("minecraft:diamond_chestplate", ["§0[IE:resilience:3]"]);
+  const player = makePlayer({ Chest: chest });
+  player.health.currentValue = 11;
+  const aboveThreshold = {
+    hurtEntity: player,
+    damageSource: { cause: "entityAttack" },
+    damage: 10,
+    cancel: false,
+  };
+  h.callbacks.voidbound(aboveThreshold);
+  assert.equal(aboveThreshold.damage, 10);
+
+  player.health.currentValue = 10;
+  h.world.setDynamicProperty("innygr:feature_resilience", false);
+  const disabled = {
+    hurtEntity: player,
+    damageSource: { cause: "entityAttack" },
+    damage: 10,
+    cancel: false,
+  };
+  h.callbacks.voidbound(disabled);
+  assert.equal(disabled.damage, 10);
+
+  h.world.setDynamicProperty("innygr:feature_resilience", undefined);
+  player.slots.set("Chest", makeItem("minecraft:diamond_chestplate"));
+  const unmarked = {
+    hurtEntity: player,
+    damageSource: { cause: "entityAttack" },
+    damage: 10,
+    cancel: false,
+  };
+  h.callbacks.voidbound(unmarked);
+  assert.equal(unmarked.damage, 10);
+});
 
 test("Surefooted ignores zero, negative, non-finite, and non-numeric damage values", () => {
   const h = createHarness();

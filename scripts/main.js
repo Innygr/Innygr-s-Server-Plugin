@@ -25,6 +25,7 @@ const FEATURE_SETTINGS = [
   { id: "swift", label: "Swift enchantment", group: "Enchantments" },
   { id: "haste", label: "Haste enchantment", group: "Enchantments" },
   { id: "health_synergy", label: "Health Synergy enchantment", group: "Enchantments" },
+  { id: "resilience", label: "Resilience enchantment", group: "Enchantments" },
   { id: "defender", label: "Defender enchantment", group: "Enchantments" },
   { id: "water_affinity", label: "Water Affinity enchantment", group: "Enchantments" },
   { id: "endersteel_voidbound", label: "Endersteel / Voidbound", group: "Gameplay" },
@@ -100,6 +101,13 @@ const ENCHANTMENT_DEFINITIONS = {
     slotName: "a chestplate",
     maxLevel: 3,
   },
+  resilience: {
+    displayName: "Resilience",
+    slot: EquipmentSlot.Chest,
+    accepts: (typeId) => typeId.endsWith("_chestplate"),
+    slotName: "a chestplate",
+    maxLevel: 3,
+  },
   defender: {
     displayName: "Defender",
     slot: EquipmentSlot.Offhand,
@@ -118,6 +126,7 @@ const ENCHANTMENT_DEFINITIONS = {
 
 const PROSPECTOR_CHANCES = [0, 0.05, 0.10, 0.15];
 const SUREFOOTED_DAMAGE_MULTIPLIERS = [1, 0.75, 0.5, 0.25];
+const RESILIENCE_DAMAGE_MULTIPLIERS = [1, 0.9, 0.8, 0.7];
 const ENDERSTEEL_PIECES = {
   head: {
     slot: EquipmentSlot.Head,
@@ -619,6 +628,41 @@ function handleSurefooted(event) {
   }
 }
 
+function handleResilience(event) {
+  try {
+    if (!isFeatureEnabled("resilience")) return;
+
+    const player = event.hurtEntity;
+    if (!player || player.typeId !== "minecraft:player") return;
+    if (typeof event.damage !== "number" || !Number.isFinite(event.damage) || event.damage <= 0) return;
+
+    const equippable = getEquippable(player);
+    if (!equippable) return;
+
+    const chest = equippable.getEquipment(EquipmentSlot.Chest);
+    const level = readEnchantmentLevel(chest, "resilience");
+    if (level < 1 || level > 3) return;
+
+    const health = player.getComponent("minecraft:health");
+    if (!health) return;
+
+    const currentHealth = health.currentValue;
+    const effectiveMaxHealth = health.effectiveMax;
+    if (
+      !Number.isFinite(currentHealth) ||
+      !Number.isFinite(effectiveMaxHealth) ||
+      effectiveMaxHealth <= 0 ||
+      currentHealth > effectiveMaxHealth * 0.5
+    ) {
+      return;
+    }
+
+    event.damage = Math.max(0, event.damage * RESILIENCE_DAMAGE_MULTIPLIERS[level]);
+  } catch {
+    // Missing or invalid health/equipment data leaves incoming damage unchanged.
+  }
+}
+
 function handleVoidbound(event) {
   try {
     if (!isFeatureEnabled("endersteel_voidbound")) return;
@@ -811,7 +855,7 @@ system.beforeEvents.startup.subscribe((event) => {
 
   registry.registerEnum("innygr:feature_id", [
     "vitality", "aquatic", "prospector", "safeguard", "springload",
-    "surefooted", "swift", "haste", "health_synergy", "defender", "water_affinity", "endersteel_voidbound",
+    "surefooted", "swift", "haste", "health_synergy", "resilience", "defender", "water_affinity", "endersteel_voidbound",
     "guardian_companions", "player_roster",
   ]);
   registry.registerEnum("innygr:feature_action", ["enable", "disable", "status", "reset"]);
@@ -1060,6 +1104,7 @@ system.beforeEvents.startup.subscribe((event) => {
     "swift",
     "haste",
     "health_synergy",
+    "resilience",
     "defender",
     "water_affinity",
   ]);
@@ -1099,6 +1144,7 @@ world.afterEvents.playerBreakBlock.subscribe(handleProspectorBlockBreak);
 world.afterEvents.entityDie.subscribe(handleHealthSynergy);
 world.beforeEvents.entityHurt.subscribe((event) => {
   handleSurefooted(event);
+  handleResilience(event);
   handleVoidbound(event);
 });
 

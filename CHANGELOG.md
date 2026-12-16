@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.1.5.13 — Resilience enchantment
+
+### Added
+- Add Resilience I–III to chestplates, reducing incoming damage by 10% / 20% / 30% while current health is at or below half of effective maximum health.
+- Integrate Resilience into the operator enchantment command and per-world feature settings.
+- Add event-driven runtime tests for all levels, the half-health threshold, disabled worlds, missing markers, and compatible equipment.
+- Update the enchantment, configuration, README, roadmap, and disposable-world testing documentation.
+
+### Validation
+- Full GitHub Actions validation is required for this candidate.
+- Damage balance and interaction with other mitigation require disposable-world testing.
+
 ## v0.1.5.12 — settings test alignment
 
 ### Fixed

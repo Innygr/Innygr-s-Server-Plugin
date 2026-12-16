@@ -41,6 +41,7 @@ Players can view the current state with:
 | `swift` | Swift boots Speed effect |
 | `haste` | Haste pickaxe Haste effect |
 | `health_synergy` | Health Synergy regeneration after a credited mob defeat |
+| `resilience` | Resilience low-health damage reduction |
 | `defender` | Defender shield resistance refresh |
 | `water_affinity` | Water Affinity conduit-power refresh |
 | `endersteel_voidbound` | Voidbound full-set return effect |

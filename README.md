@@ -2,18 +2,18 @@
 
 A collection of gameplay additions and server-side utilities for **Minecraft Bedrock Dedicated Server**, beginning with the **InnygrEnchantments** Behavior Pack.
 
-**Current candidate:** `v0.1.5.12` (see [VERSION](VERSION)). Development commits use the version itself as the commit subject; keep each version increment to one consolidated commit.
+**Current candidate:** `v0.1.5.13` (see [VERSION](VERSION)). Development commits use the version itself as the commit subject; keep each version increment to one consolidated commit.
 
-> **Status:** **v0.1.5.12 testing candidate.** Automated checks pass; disposable-world and multiplayer verification are still outstanding. Do not use this candidate on a live world.
+> **Status:** **v0.1.5.13 testing candidate.** Automated checks pass; disposable-world and multiplayer verification are still outstanding. Do not use this candidate on a live world.
 
 ## Versioning
 
-Project versions use `vMAJOR.MINOR.PATCH.BUILD`. The first three numbers are mirrored into Bedrock's three-part manifest version; the fourth number identifies the project build and appears in the package filename. For example, `v0.1.5.12` produces manifest version `[0, 1, 5]` and `InnygrEnchantments-v0.1.5.12.mcpack`.
+Project versions use `vMAJOR.MINOR.PATCH.BUILD`. The first three numbers are mirrored into Bedrock's three-part manifest version; the fourth number identifies the project build and appears in the package filename. For example, `v0.1.5.13` produces manifest version `[0, 1, 5]` and `InnygrEnchantments-v0.1.5.13.mcpack`.
 
 The package builder also writes a companion `.sha256` file. Verify a downloaded build from its directory with:
 
 ```bash
-sha256sum -c InnygrEnchantments-v0.1.5.12.mcpack.sha256
+sha256sum -c InnygrEnchantments-v0.1.5.13.mcpack.sha256
 ```
 
 ## Non-negotiable architecture
@@ -76,13 +76,14 @@ Players can summon one owner-bound vanilla wolf per dimension with `/innygr:comp
 - **Swift I–III:** boots-based Speed; higher levels increase the effect strength.
 - **Haste I–III:** pickaxe-based Haste; higher levels increase the effect strength.
 - **Health Synergy I–III:** chestplate-based regeneration burst when the wearer defeats a non-player mob.
+- **Resilience I–III:** chestplate-based reduction of incoming damage by 10% / 20% / 30% while at or below half health.
 - **Defender I–III:** off-hand shield-based Resistance while preserving normal shield blocking.
 - **Water Affinity I–III:** off-hand nautilus shell-based Conduit Power for underwater breathing, visibility, and mining utility.
 - **Prospector I–III:** pickaxe-based chance for one bonus ore drop, with Silk Touch respected.
 
 Multiple custom enchantments can coexist on one compatible vanilla item. The script uses Bedrock's `ItemStack.getRawLore()` to retain structured `RawMessage` entries, while reading its own marker text safely.
 
-Operators apply a prototype using `/innygr:enchant <vitality|safeguard|aquatic|springload|surefooted|swift|haste|defender|water_affinity|prospector> <1-3>` while wearing or holding the matching item.
+Operators apply a prototype using `/innygr:enchant <vitality|safeguard|aquatic|springload|surefooted|swift|haste|health_synergy|resilience|defender|water_affinity|prospector> <1-3>` while wearing or holding the matching item.
 
 See [per-world configuration](docs/CONFIGURATION.md), [the enchantment plan](docs/ENCHANTMENTS.md), [the off-hand plan](docs/OFFHAND.md), the [integration plan](docs/INTEGRATIONS.md), the [disposable-world testing guide](docs/TESTING.md), the [dedicated-server test setup](docs/DISPOSABLE-BDS-SETUP.md), and the [roadmap](ROADMAP.md).
 
@@ -113,7 +114,7 @@ See [per-world configuration](docs/CONFIGURATION.md), [the enchantment plan](doc
 
 ## Automated checks
 
-Build the versioned `.mcpack` locally with `python3 tools/package_pack.py`. The archive contains only the manifest and server script; the builder also writes a SHA-256 sidecar. GitHub Actions uploads both as a 14-day artifact named `InnygrEnchantments-v0.1.5.12`. The builder validates version/manifest consistency, refuses output paths that would overwrite source files, and replaces the archive atomically.
+Build the versioned `.mcpack` locally with `python3 tools/package_pack.py`. The archive contains only the manifest and server script; the builder also writes a SHA-256 sidecar. GitHub Actions uploads both as a 14-day artifact named `InnygrEnchantments-v0.1.5.13`. The builder validates version/manifest consistency, refuses output paths that would overwrite source files, and replaces the archive atomically.
 
 Run the checks locally:
 

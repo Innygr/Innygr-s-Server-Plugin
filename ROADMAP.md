@@ -1,6 +1,6 @@
 # Roadmap
 
-## Current candidate: v0.1.5.12
+## Current candidate: v0.1.5.13
 
 - [x] Establish four-part project versioning and version-named commit convention.
 - [x] Generate versioned `.mcpack` output with SHA-256 sidecar and repository-wide output-path protection.
@@ -28,6 +28,8 @@
 - [x] Add Haste I–III to main-hand pickaxes, applying Haste through the existing server-side effect refresh system.
 - [x] Add Health Synergy I–III to chestplates, triggering a short regeneration burst after a credited non-player mob defeat.
 - [x] Add Health Synergy to per-world feature settings and test the kill-credit and disabled-feature cases.
+- [x] Add Resilience I–III to chestplates, reducing incoming damage by 10% / 20% / 30% at or below half health.
+- [x] Integrate Resilience with per-world feature settings, the enchantment command, and before-hurt regression tests.
 - [x] Integrate Swift and Haste with per-world feature toggles and the operator enchantment command.
 - [x] Add runtime test coverage for every level, intended equipment slot, and effect strength.
 - [ ] Test feature settings persistence after BDS restart and across multiple worlds.
@@ -37,6 +39,7 @@
 
 - [ ] Verify form error behavior on Windows and iOS clients in a disposable world.
 - [ ] Verify Surefooted balance and event behavior in a disposable world.
+- [ ] Verify Resilience thresholds and combined damage reduction in a disposable world.
 - [ ] Verify the roster form on Windows and iOS Bedrock clients.
 - [ ] Complete disposable-world verification on the target Bedrock runtime.
 - [ ] Record multiplayer and basic performance results.

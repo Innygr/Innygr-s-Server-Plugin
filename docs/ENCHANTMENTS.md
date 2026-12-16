@@ -14,6 +14,7 @@ These are **server-managed enchantment effects** applied to vanilla items. They 
 | Swift I–III | Boots | Speed; higher levels increase effect strength | Implemented; needs in-game balance testing |
 | Haste I–III | Main-hand pickaxe | Haste; higher levels increase effect strength | Implemented; needs in-game balance testing |
 | Health Synergy I–III | Chestplate | Short regeneration burst when the wearer defeats a non-player mob | Implemented; needs in-game balance testing |
+| Resilience I–III | Chestplate | Reduces incoming damage by 10% / 20% / 30% while at or below half of effective max health | Implemented; needs in-game balance testing |
 | Prospector I–III | Pickaxe | Chance for one bonus ore drop | Implemented; needs in-game balance testing |
 | Defender I–III | Off-hand shield | Resistance while the vanilla shield is held | Implemented; needs in-game balance testing |
 | Water Affinity I–III | Off-hand nautilus shell | Water Breathing and level-scaled Conduit Power | Implemented; needs in-game balance testing |
@@ -50,12 +51,13 @@ Operators apply a prototype to the matching item held in the main hand or worn i
 /innygr:enchant swift 2
 /innygr:enchant haste 2
 /innygr:enchant health_synergy 2
+/innygr:enchant resilience 2
 /innygr:enchant prospector 3
 /innygr:enchant defender 1
 /innygr:enchant water_affinity 2
 ```
 
-Vitality, Safeguard, and Health Synergy require a chestplate; Aquatic requires a helmet, Springload, Surefooted, and Swift require boots; Haste and Prospector require a pickaxe in the main hand, Defender requires a shield in the off-hand, and Water Affinity requires a nautilus shell in the off-hand.
+Vitality, Safeguard, Health Synergy, and Resilience require a chestplate; Aquatic requires a helmet, Springload, Surefooted, and Swift require boots; Haste and Prospector require a pickaxe in the main hand, Defender requires a shield in the off-hand, and Water Affinity requires a nautilus shell in the off-hand.
 
 ## Swift and Haste
 
@@ -72,6 +74,15 @@ Vitality, Safeguard, and Health Synergy require a chestplate; Aquatic requires a
 - Levels I–III increase the regeneration strength; the initial prototype duration is 2 seconds.
 - It does not trigger for player deaths or deaths without a player attacker recorded in the event.
 - The feature can be disabled independently with `/innygr:feature health_synergy disable`.
+
+## Resilience
+
+- **Resilience** is applied to a chestplate.
+- It activates when the wearer's current health is at or below 50% of the health component's effective maximum.
+- Levels I–III reduce incoming damage by 10% / 20% / 30% respectively.
+- It modifies only positive, finite incoming damage in the before-hurt event; it does not poll players or add a timed effect.
+- It can be disabled independently with `/innygr:feature resilience disable`.
+- Resilience is a low-health safeguard, not a substitute for in-game balance testing. Its reduction can combine with other event-based mitigation such as Surefooted.
 
 ## Prospector behavior
 
@@ -94,7 +105,7 @@ The next candidates come from the agreed design pool drawing inspiration from **
 ## Technical notes
 
 - Vitality, Aquatic, Safeguard, Springload, Defender, and Water Affinity are refreshed once per second per online player.
-- Surefooted is event-driven: it modifies only the incoming fall-damage value in the before-hurt callback, with no polling loop.
+- Surefooted and Resilience are event-driven: they modify incoming damage in the before-hurt callback, with no polling loop.
 - Defender uses the vanilla off-hand shield; Water Affinity uses a vanilla off-hand nautilus shell. Neither replaces vanilla equipment or requires client assets.
 - Prospector uses an event callback rather than a repeating block scan.
 - Endersteel markers are stored in armor lore and checked on the cancellable before-hurt event; no continuous void scan is used. The damage is cancelled before the cross-dimension teleport is scheduled.
