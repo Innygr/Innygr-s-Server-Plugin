@@ -1,6 +1,6 @@
 # Roadmap
 
-## Current candidate: v0.1.5.11
+## Current candidate: v0.1.5.12
 
 - [x] Establish four-part project versioning and version-named commit convention.
 - [x] Generate versioned `.mcpack` output with SHA-256 sidecar and repository-wide output-path protection.

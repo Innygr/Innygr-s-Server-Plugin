@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.1.5.12 — settings test alignment
+
+### Fixed
+- Correct the reset-all settings test to check button index 14, after the 14 feature entries.
+- Keep the menu regression test aligned with the current form order; no runtime gameplay behavior changes.
+
+### Validation
+- Full GitHub Actions validation is required for this candidate.
+
 ## v0.1.5.11 — Health Synergy enchantment
 
 ### Added

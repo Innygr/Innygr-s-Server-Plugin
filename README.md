@@ -2,18 +2,18 @@
 
 A collection of gameplay additions and server-side utilities for **Minecraft Bedrock Dedicated Server**, beginning with the **InnygrEnchantments** Behavior Pack.
 
-**Current candidate:** `v0.1.5.11` (see [VERSION](VERSION)). Development commits use the version itself as the commit subject; keep each version increment to one consolidated commit.
+**Current candidate:** `v0.1.5.12` (see [VERSION](VERSION)). Development commits use the version itself as the commit subject; keep each version increment to one consolidated commit.
 
-> **Status:** **v0.1.5.11 testing candidate.** Automated checks pass; disposable-world and multiplayer verification are still outstanding. Do not use this candidate on a live world.
+> **Status:** **v0.1.5.12 testing candidate.** Automated checks pass; disposable-world and multiplayer verification are still outstanding. Do not use this candidate on a live world.
 
 ## Versioning
 
-Project versions use `vMAJOR.MINOR.PATCH.BUILD`. The first three numbers are mirrored into Bedrock's three-part manifest version; the fourth number identifies the project build and appears in the package filename. For example, `v0.1.5.11` produces manifest version `[0, 1, 5]` and `InnygrEnchantments-v0.1.5.11.mcpack`.
+Project versions use `vMAJOR.MINOR.PATCH.BUILD`. The first three numbers are mirrored into Bedrock's three-part manifest version; the fourth number identifies the project build and appears in the package filename. For example, `v0.1.5.12` produces manifest version `[0, 1, 5]` and `InnygrEnchantments-v0.1.5.12.mcpack`.
 
 The package builder also writes a companion `.sha256` file. Verify a downloaded build from its directory with:
 
 ```bash
-sha256sum -c InnygrEnchantments-v0.1.5.11.mcpack.sha256
+sha256sum -c InnygrEnchantments-v0.1.5.12.mcpack.sha256
 ```
 
 ## Non-negotiable architecture
@@ -113,7 +113,7 @@ See [per-world configuration](docs/CONFIGURATION.md), [the enchantment plan](doc
 
 ## Automated checks
 
-Build the versioned `.mcpack` locally with `python3 tools/package_pack.py`. The archive contains only the manifest and server script; the builder also writes a SHA-256 sidecar. GitHub Actions uploads both as a 14-day artifact named `InnygrEnchantments-v0.1.5.11`. The builder validates version/manifest consistency, refuses output paths that would overwrite source files, and replaces the archive atomically.
+Build the versioned `.mcpack` locally with `python3 tools/package_pack.py`. The archive contains only the manifest and server script; the builder also writes a SHA-256 sidecar. GitHub Actions uploads both as a 14-day artifact named `InnygrEnchantments-v0.1.5.12`. The builder validates version/manifest consistency, refuses output paths that would overwrite source files, and replaces the archive atomically.
 
 Run the checks locally:
 

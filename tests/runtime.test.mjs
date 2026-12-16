@@ -274,7 +274,7 @@ test("settings form offers reset-all and restores all feature defaults", async (
   await new Promise((resolve) => setImmediate(resolve));
 
   assert.equal(h.forms.length, 2);
-  assert.match(h.forms[0].buttons[13], /Reset all to defaults/);
+  assert.match(h.forms[0].buttons[14], /Reset all to defaults/);
   assert.equal(h.world.getDynamicProperty("innygr:feature_vitality"), undefined);
   assert.equal(h.world.getDynamicProperty("innygr:feature_haste"), undefined);
   assert.match(admin.lastMessage, /All world feature settings were reset/);
