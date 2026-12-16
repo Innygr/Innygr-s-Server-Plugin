@@ -212,12 +212,30 @@ test("operator nickname command stores an alias and changes only the target name
   const admin = makePlayer();
   const target = makePlayer();
   target.name = "RealGamertag";
-  runCommand(h, "imlcp:nick", admin, [target, "UnidentifiedPerson"]);
+  runCommand(h, "imlcp:nick", admin, [[target], "UnidentifiedPerson"]);
   assert.equal(target.getDynamicProperty("imlcp:display_alias"), "UnidentifiedPerson");
   assert.equal(target.nameTag, "UnidentifiedPerson");
-  assert.match(admin.lastMessage, /Set RealGamertag's displayed name to UnidentifiedPerson/);
+  assert.match(admin.lastMessage, /Set the displayed alias to UnidentifiedPerson for 1 player/);
   assert.match(target.lastMessage, /displayed name is now UnidentifiedPerson/);
   assert.equal(target.name, "RealGamertag");
+});
+
+test("nickname command supports a selector that matches multiple players", () => {
+  const h = createHarness();
+  const admin = makePlayer();
+  const first = makePlayer();
+  const second = makePlayer();
+  first.name = "FirstAccount";
+  second.name = "SecondAccount";
+
+  runCommand(h, "imlcp:nick", admin, [[first, second], "UnidentifiedPerson"]);
+
+  for (const target of [first, second]) {
+    assert.equal(target.getDynamicProperty("imlcp:display_alias"), "UnidentifiedPerson");
+    assert.equal(target.nameTag, "UnidentifiedPerson");
+    assert.equal(target.name, target === first ? "FirstAccount" : "SecondAccount");
+  }
+  assert.match(admin.lastMessage, /for 2 player\(s\)/);
 });
 
 test("nickname command rejects invalid aliases", () => {
@@ -226,11 +244,28 @@ test("nickname command rejects invalid aliases", () => {
     const h = createHarness();
     const admin = makePlayer();
     const target = makePlayer();
-    runCommand(h, "imlcp:nick", admin, [target, alias]);
+    runCommand(h, "imlcp:nick", admin, [[target], alias]);
     assert.equal(target.getDynamicProperty("imlcp:display_alias"), undefined, alias);
     assert.equal(target.nameTag, "Tester", alias);
     assert.match(admin.lastMessage, /Aliases must be 1-32 characters/);
   }
+});
+
+test("reset command handles multiple selected players", () => {
+  const h = createHarness();
+  const admin = makePlayer();
+  const first = makePlayer();
+  const second = makePlayer();
+  first.name = "FirstAccount";
+  second.name = "SecondAccount";
+  runCommand(h, "imlcp:nick", admin, [[first, second], "UnidentifiedPerson"]);
+  runCommand(h, "imlcp:unnick", admin, [[first, second]]);
+
+  assert.equal(first.getDynamicProperty("imlcp:display_alias"), undefined);
+  assert.equal(second.getDynamicProperty("imlcp:display_alias"), undefined);
+  assert.equal(first.nameTag, "FirstAccount");
+  assert.equal(second.nameTag, "SecondAccount");
+  assert.match(admin.lastMessage, /for 2 player\(s\)/);
 });
 
 test("nickname can be reset to the authenticated gamertag without changing it", () => {
@@ -238,12 +273,12 @@ test("nickname can be reset to the authenticated gamertag without changing it", 
   const admin = makePlayer();
   const target = makePlayer();
   target.name = "RealGamertag";
-  runCommand(h, "imlcp:nick", admin, [target, "UnidentifiedPerson"]);
-  runCommand(h, "imlcp:unnick", admin, [target]);
+  runCommand(h, "imlcp:nick", admin, [[target], "UnidentifiedPerson"]);
+  runCommand(h, "imlcp:unnick", admin, [[target]]);
   assert.equal(target.getDynamicProperty("imlcp:display_alias"), undefined);
   assert.equal(target.nameTag, "RealGamertag");
   assert.equal(target.name, "RealGamertag");
-  assert.match(admin.lastMessage, /Reset RealGamertag's displayed name/);
+  assert.match(admin.lastMessage, /Reset the displayed name for 1 player/);
 });
 
 test("saved nickname is reapplied after player spawn and respawn", () => {

@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.1.5.5 — Player selector compatibility fix
+
+### Fixed
+- Handle the documented `Player[]` result from Bedrock's `PlayerSelector` custom-command parameter.
+- Allow `/imlcp:nick` and `/imlcp:unnick` to operate on one or multiple selected online players.
+- Update runtime tests to use the real selector array shape and cover multi-player set/reset.
+
+### Validation
+- Run the full automated Behavior Pack workflow again after this compatibility correction.
+- In-game testing on the target BDS build is still required.
+
+
 ## v0.1.5.4 — IMLCP identity and roster prototype
 
 ### Added

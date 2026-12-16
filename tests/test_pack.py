@@ -40,6 +40,8 @@ class BehaviorPackContractTests(unittest.TestCase):
     def test_imlcp_identity_and_roster_features_are_registered(self):
         self.assertIn('const IMLCP_ALIAS_PROPERTY = "imlcp:display_alias"', SCRIPT)
         self.assertIn('name: "imlcp:nick"', SCRIPT)
+        self.assertIn("Array.isArray(selection)", SCRIPT)
+        self.assertIn("const targets = getSelectedPlayers(selection)", SCRIPT)
         self.assertIn('name: "imlcp:unnick"', SCRIPT)
         self.assertIn('name: "imlcp:identity"', SCRIPT)
         self.assertIn('name: "imlcp:roster"', SCRIPT)

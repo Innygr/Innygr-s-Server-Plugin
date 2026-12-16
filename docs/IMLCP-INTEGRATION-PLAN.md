@@ -16,7 +16,7 @@ IMLCP (Intermediate Level Containment Program) is the ARG-oriented branch of the
 ## Implemented prototype: identity and roster
 
 The current `IMLCP` branch implements:
-- `/imlcp:nick <player> <alias>` (operator-only).
+- `/imlcp:nick <players> <alias>` (operator-only; accepts the selector's one-or-more player results).
 - `/imlcp:unnick <player>` (operator-only).
 - `/imlcp:identity` (player self-check).
 - `/imlcp:roster` (online player list form).

@@ -169,9 +169,17 @@ function isValidAlias(alias) {
     !/[\u0000-\u001F\u007F§]/.test(normalized);
 }
 
-function setIdentityAlias(target, alias) {
-  if (!target || target.typeId !== "minecraft:player") {
-    return commandResult(CustomCommandStatus.Failure, "Choose an online player.");
+function getSelectedPlayers(selection) {
+  const selected = Array.isArray(selection) ? selection : [selection];
+  return selected.filter((player) =>
+    player && player.typeId === "minecraft:player" && player.isValid
+  );
+}
+
+function setIdentityAlias(selection, alias) {
+  const targets = getSelectedPlayers(selection);
+  if (targets.length === 0) {
+    return commandResult(CustomCommandStatus.Failure, "Choose at least one online player.");
   }
   if (!isValidAlias(alias)) {
     return commandResult(
@@ -179,41 +187,80 @@ function setIdentityAlias(target, alias) {
       `Aliases must be 1-${IMLCP_MAX_ALIAS_LENGTH} characters and cannot contain formatting codes or control characters.`
     );
   }
+
   const normalized = alias.trim();
-  const previous = getStoredAlias(target);
-  try {
-    target.setDynamicProperty(IMLCP_ALIAS_PROPERTY, normalized);
-    target.nameTag = normalized;
-  } catch {
-    try { target.setDynamicProperty(IMLCP_ALIAS_PROPERTY, previous); } catch {}
-    return commandResult(CustomCommandStatus.Failure, "Could not save or apply that player's alias.");
+  let updated = 0;
+  for (const target of targets) {
+    const previous = getStoredAlias(target);
+    try {
+      target.setDynamicProperty(IMLCP_ALIAS_PROPERTY, normalized);
+      target.nameTag = normalized;
+      updated += 1;
+      try {
+        target.sendMessage(`§b[IMLCP] §rYour displayed name is now ${normalized}.`);
+      } catch {
+        // The target may disconnect after the alias is saved.
+      }
+    } catch {
+      try { target.setDynamicProperty(IMLCP_ALIAS_PROPERTY, previous); } catch {
+        // Keep processing any other selected players.
+      }
+    }
   }
-  try { target.sendMessage(`§b[IMLCP] §rYour displayed name is now ${normalized}.`); } catch {}
+
+  if (updated === 0) {
+    return commandResult(
+      CustomCommandStatus.Failure,
+      "Could not save or apply the alias to any selected player."
+    );
+  }
   return commandResult(
     CustomCommandStatus.Success,
-    `Set ${target.name}'s displayed name to ${normalized}.`
+    `Set the displayed alias to ${normalized} for ${updated} player(s).`
   );
 }
 
-function resetIdentityAlias(target) {
-  if (!target || target.typeId !== "minecraft:player") {
-    return commandResult(CustomCommandStatus.Failure, "Choose an online player.");
+function resetIdentityAlias(selection) {
+  const targets = getSelectedPlayers(selection);
+  if (targets.length === 0) {
+    return commandResult(CustomCommandStatus.Failure, "Choose at least one online player.");
   }
-  const previous = getStoredAlias(target);
-  if (!previous) {
-    return commandResult(CustomCommandStatus.Failure, "That player does not have an IMLCP alias.");
+
+  let reset = 0;
+  let withoutAlias = 0;
+  for (const target of targets) {
+    const previous = getStoredAlias(target);
+    if (!previous) {
+      withoutAlias += 1;
+      continue;
+    }
+    try {
+      target.setDynamicProperty(IMLCP_ALIAS_PROPERTY, undefined);
+      target.nameTag = target.name;
+      reset += 1;
+      try {
+        target.sendMessage("§b[IMLCP] §rYour displayed name has been reset.");
+      } catch {
+        // The target may disconnect after the reset.
+      }
+    } catch {
+      try { target.setDynamicProperty(IMLCP_ALIAS_PROPERTY, previous); } catch {
+        // Continue processing the remaining selected players.
+      }
+    }
   }
-  try {
-    target.setDynamicProperty(IMLCP_ALIAS_PROPERTY, undefined);
-    target.nameTag = target.name;
-  } catch {
-    try { target.setDynamicProperty(IMLCP_ALIAS_PROPERTY, previous); } catch {}
-    return commandResult(CustomCommandStatus.Failure, "Could not reset that player's displayed name.");
+
+  if (reset === 0) {
+    return commandResult(
+      CustomCommandStatus.Failure,
+      withoutAlias === targets.length
+        ? "None of the selected players has an IMLCP alias."
+        : "Could not reset any selected player's displayed name."
+    );
   }
-  try { target.sendMessage("§b[IMLCP] §rYour displayed name has been reset."); } catch {}
   return commandResult(
     CustomCommandStatus.Success,
-    `Reset ${target.name}'s displayed name to their gamertag.`
+    `Reset the displayed name for ${reset} player(s).`
   );
 }
 

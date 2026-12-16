@@ -1,6 +1,6 @@
 # Roadmap
 
-## Current candidate: v0.1.5.4 (IMLCP branch)
+## Current candidate: v0.1.5.5 (IMLCP branch)
 
 ### IMLCP — identity and presence
 - [x] Add per-player display aliases stored as player entity dynamic properties.
