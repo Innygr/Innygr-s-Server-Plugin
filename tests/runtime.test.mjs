@@ -18,7 +18,7 @@ const sourcePath = path.join(root, "scripts", "main.js");
 const source = fs.readFileSync(sourcePath, "utf8").replace(
   /^import\s*\{[\s\S]*?\}\s*from\s*["']@minecraft\/server["'];\s*/m,
   ""
-);
+).replace('import { ActionFormData } from "@minecraft/server-ui";\n', "");
 
 function createHarness(randomValue = 0) {
   restrictedExecution = false;
@@ -26,6 +26,8 @@ function createHarness(randomValue = 0) {
   const commands = new Map();
   const enums = new Map();
   const scheduled = [];
+  const forms = [];
+  let nextFormResponse = { canceled: true };
   const math = Object.create(Math);
   math.random = () => randomValue;
   const EquipmentSlot = {
@@ -64,6 +66,20 @@ function createHarness(randomValue = 0) {
       this.amount = amount;
     }
   }
+  class ActionFormData {
+    constructor() { this.data = { title: "", body: "", buttons: [] }; }
+    title(value) { this.data.title = value; return this; }
+    body(value) { this.data.body = value; return this; }
+    button(value) { this.data.buttons.push(value); return this; }
+    show(player) {
+      assertWorldWritable("ActionFormData.show");
+      this.data.player = player.name;
+      forms.push(this.data);
+      const response = nextFormResponse;
+      nextFormResponse = { canceled: true };
+      return Promise.resolve(response);
+    }
+  }
   const context = {
     CommandPermissionLevel: { Any: 0, Admin: 1 },
     CustomCommandParamType: { Enum: "Enum", Integer: "Integer" },
@@ -71,6 +87,7 @@ function createHarness(randomValue = 0) {
     EntityComponentTypes: { Equippable: "equippable", Tameable: "tameable" },
     EquipmentSlot,
     ItemStack,
+    ActionFormData,
     system,
     world,
     Math: math,
@@ -87,6 +104,8 @@ function createHarness(randomValue = 0) {
     commands,
     enums,
     scheduled,
+    forms,
+    setFormResponse: (response) => { nextFormResponse = response; },
     EquipmentSlot,
     world,
     invokeCommand: (name, player, args) => {
@@ -143,6 +162,7 @@ function makePlayer(equipment = {}) {
     typeId: "minecraft:player",
     location: { x: 10, y: 70, z: 10 },
     dimension: {
+      id: "overworld",
       getEntities: () => [],
       spawnEntity: () => { throw new Error("not used in this test"); },
     },
@@ -171,6 +191,79 @@ test("registers player companion command and admin utility commands", () => {
   assert.deepEqual(Array.from(h.enums.get("innygr:companion_action")), ["summon", "dismiss"]);
 });
 
+
+
+test("registers a player-accessible paginated roster command", () => {
+  const h = createHarness();
+  const command = h.commands.get("innygr:roster");
+  assert.equal(command.definition.permissionLevel, 0);
+  assert.equal(command.definition.cheatsRequired, false);
+});
+
+test("roster sorts online players and reports the selected player's dimension", async () => {
+  const h = createHarness();
+  const viewer = makePlayer(); viewer.name = "Zed";
+  const beta = makePlayer(); beta.name = "Beta"; beta.dimension.id = "minecraft:the_end";
+  const alpha = makePlayer(); alpha.name = "Alpha"; alpha.dimension.id = "minecraft:overworld";
+  h.world.getPlayers = () => [viewer, beta, alpha];
+  h.setFormResponse({ canceled: false, selection: 1 });
+  const queued = h.invokeCommand("innygr:roster", viewer, []);
+  assert.equal(queued.status, 0);
+  h.flushScheduled();
+  assert.equal(h.forms.length, 1);
+  assert.equal(h.forms[0].title, "Players Online (3)");
+  assert.match(h.forms[0].body, /Page 1\/1/);
+  assert.deepEqual(Array.from(h.forms[0].buttons), ["Alpha", "Beta", "Zed"]);
+  await Promise.resolve();
+  assert.match(viewer.lastMessage, /Beta is online in The End/);
+});
+
+test("roster paginates long player lists and ignores a closed form", async () => {
+  const h = createHarness();
+  const viewer = makePlayer(); viewer.name = "Player00";
+  const players = Array.from({ length: 24 }, (_, index) => {
+    const player = makePlayer();
+    player.name = `Player${String(index + 1).padStart(2, "0")}`;
+    return player;
+  });
+  h.world.getPlayers = () => [viewer, ...players];
+  h.setFormResponse({ canceled: true });
+  runCommand(h, "innygr:roster", viewer, []);
+  await Promise.resolve();
+  assert.equal(h.forms.length, 1);
+  assert.equal(h.forms[0].buttons.length, 21);
+  assert.match(h.forms[0].body, /Page 1\/2/);
+  assert.equal(viewer.lastMessage, undefined);
+});
+
+test("roster opens the next page when its navigation button is selected", async () => {
+  const h = createHarness();
+  const viewer = makePlayer(); viewer.name = "Player00";
+  const players = Array.from({ length: 24 }, (_, index) => {
+    const player = makePlayer();
+    player.name = `Player${String(index + 1).padStart(2, "0")}`;
+    return player;
+  });
+  h.world.getPlayers = () => [viewer, ...players];
+  h.setFormResponse({ canceled: false, selection: 20 });
+  runCommand(h, "innygr:roster", viewer, []);
+  await Promise.resolve();
+  assert.equal(h.forms.length, 2);
+  assert.match(h.forms[1].body, /Page 2\/2/);
+  assert.equal(h.forms[1].buttons.at(-1), "← Previous page");
+});
+
+test("roster handles a player who leaves before their entry is selected", async () => {
+  const h = createHarness();
+  const viewer = makePlayer(); viewer.name = "Viewer";
+  const target = makePlayer(); target.name = "LeavingPlayer";
+  h.world.getPlayers = () => [viewer, target];
+  h.setFormResponse({ canceled: false, selection: 0 });
+  runCommand(h, "innygr:roster", viewer, []);
+  target.isValid = false;
+  await Promise.resolve();
+  assert.match(viewer.lastMessage, /no longer online/i);
+});
 
 test("reapplying one enchantment replaces only its own level marker and label", () => {
   const h = createHarness();

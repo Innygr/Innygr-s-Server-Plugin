@@ -8,10 +8,12 @@ import {
   system,
   world,
 } from "@minecraft/server";
+import { ActionFormData } from "@minecraft/server-ui";
 
 const PACK_PREFIX = "§0[IE:";
 const MAX_LORE_LINES = 20;
 const ROMAN_LEVELS = ["", "I", "II", "III"];
+const ROSTER_PAGE_SIZE = 20;
 
 const ENCHANTMENT_DEFINITIONS = {
   vitality: {
@@ -143,6 +145,87 @@ function queuePlayerAction(player, action) {
     CustomCommandStatus.Success,
     "Request queued. Check chat for the result."
   );
+}
+
+
+function getDimensionDisplayName(dimensionId) {
+  switch (dimensionId) {
+    case "overworld":
+    case "minecraft:overworld":
+      return "Overworld";
+    case "nether":
+    case "minecraft:nether":
+      return "Nether";
+    case "the_end":
+    case "minecraft:the_end":
+      return "The End";
+    default:
+      return typeof dimensionId === "string" ? dimensionId : "an unknown dimension";
+  }
+}
+
+function openPlayerRoster(player, requestedPage = 0) {
+  let onlinePlayers;
+  try {
+    onlinePlayers = world.getPlayers().slice().sort((left, right) =>
+      left.name.localeCompare(right.name, undefined, { sensitivity: "base" })
+    );
+  } catch {
+    player.sendMessage("§c[Innygr] The online player list is unavailable right now.");
+    return;
+  }
+
+  const pageCount = Math.max(1, Math.ceil(onlinePlayers.length / ROSTER_PAGE_SIZE));
+  const page = Math.min(Math.max(0, Number.isInteger(requestedPage) ? requestedPage : 0), pageCount - 1);
+  const start = page * ROSTER_PAGE_SIZE;
+  const pagePlayers = onlinePlayers.slice(start, start + ROSTER_PAGE_SIZE);
+  const hasPrevious = page > 0;
+  const hasNext = page < pageCount - 1;
+
+  const form = new ActionFormData()
+    .title(`Players Online (${onlinePlayers.length})`)
+    .body(onlinePlayers.length
+      ? `Page ${page + 1}/${pageCount}. Select a player to see their current dimension.`
+      : "No players are currently online.");
+
+  for (const onlinePlayer of pagePlayers) form.button(onlinePlayer.name);
+  if (hasPrevious) form.button("← Previous page");
+  if (hasNext) form.button("Next page →");
+
+  form.show(player).then((response) => {
+    if (!player.isValid || response.canceled || response.selection === undefined) return;
+    if (response.selection < pagePlayers.length) {
+      const selectedPlayer = pagePlayers[response.selection];
+      if (!selectedPlayer || !selectedPlayer.isValid) {
+        player.sendMessage("§b[Innygr] §rThat player is no longer online.");
+        return;
+      }
+      player.sendMessage(
+        `§b[Innygr] §r${selectedPlayer.name} is online in ${getDimensionDisplayName(selectedPlayer.dimension?.id)}.`
+      );
+      return;
+    }
+
+    let navigationIndex = pagePlayers.length;
+    if (hasPrevious) {
+      if (response.selection === navigationIndex) {
+        openPlayerRoster(player, page - 1);
+        return;
+      }
+      navigationIndex += 1;
+    }
+    if (hasNext && response.selection === navigationIndex) {
+      openPlayerRoster(player, page + 1);
+    }
+  }).catch(() => {
+    try {
+      if (player.isValid) {
+        player.sendMessage("§c[Innygr] Could not open the player list. Close any other open form and try again.");
+      }
+    } catch {
+      // The player may have disconnected while the form was open.
+    }
+  });
 }
 
 function getEquippable(player) {
@@ -560,6 +643,25 @@ system.beforeEvents.startup.subscribe((event) => {
             "Could not summon a guardian companion here."
           );
         }
+      });
+    }
+  );
+
+  registry.registerCommand(
+    {
+      name: "innygr:roster",
+      description: "Open a paginated list of online players.",
+      permissionLevel: CommandPermissionLevel.Any,
+      cheatsRequired: false,
+    },
+    (origin) => {
+      const player = origin.sourceEntity;
+      if (!player || player.typeId !== "minecraft:player") {
+        return commandResult(CustomCommandStatus.Failure, "Run this command in-game as a player.");
+      }
+      return queuePlayerAction(player, () => {
+        openPlayerRoster(player);
+        return commandResult(CustomCommandStatus.Success, "Opening the online player list.");
       });
     }
   );

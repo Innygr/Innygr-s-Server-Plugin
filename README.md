@@ -2,18 +2,18 @@
 
 A collection of gameplay additions and server-side utilities for **Minecraft Bedrock Dedicated Server**, beginning with the **InnygrEnchantments** Behavior Pack.
 
-**Current candidate:** `v0.1.5.3` (see [VERSION](VERSION)). Development commits use the version itself as the commit subject; keep each version increment to one consolidated commit.
+**Current candidate:** `v0.1.5.4` (see [VERSION](VERSION)). Development commits use the version itself as the commit subject; keep each version increment to one consolidated commit.
 
-> **Status:** **v0.1.5.3 testing candidate.** Automated checks pass; disposable-world and multiplayer verification are still outstanding. Do not use this candidate on a live world.
+> **Status:** **v0.1.5.4 testing candidate.** Automated checks pass; disposable-world and multiplayer verification are still outstanding. Do not use this candidate on a live world.
 
 ## Versioning
 
-Project versions use `vMAJOR.MINOR.PATCH.BUILD`. The first three numbers are mirrored into Bedrock's three-part manifest version; the fourth number identifies the project build and appears in the package filename. For example, `v0.1.5.3` produces manifest version `[0, 1, 5]` and `InnygrEnchantments-v0.1.5.3.mcpack`.
+Project versions use `vMAJOR.MINOR.PATCH.BUILD`. The first three numbers are mirrored into Bedrock's three-part manifest version; the fourth number identifies the project build and appears in the package filename. For example, `v0.1.5.4` produces manifest version `[0, 1, 5]` and `InnygrEnchantments-v0.1.5.4.mcpack`.
 
 The package builder also writes a companion `.sha256` file. Verify a downloaded build from its directory with:
 
 ```bash
-sha256sum -c InnygrEnchantments-v0.1.5.3.mcpack.sha256
+sha256sum -c InnygrEnchantments-v0.1.5.4.mcpack.sha256
 ```
 
 ## Non-negotiable architecture
@@ -47,6 +47,10 @@ Endersteel is the End's equipment tier, intended as the counterpart to Netherite
 
 Wearing all four matching Endersteel diamond armor pieces activates **Voidbound**: the pack cancels incoming void damage before it is applied, then returns the player to the Overworld's default spawn on the next script tick. If Bedrock supplies its automatic-height sentinel, the script resolves the terrain height first, preserves the chosen position during the dimension change, and leaves void damage uncancelled if it cannot identify a usable surface. The bonus is all-or-nothing; removing any Endersteel armor piece disables it.
 
+## Online player roster
+
+Players can open a paginated online-player list with `/innygr:roster`. It is available to ordinary players, sorts names, and shows the selected player's current dimension. This is a **command-opened, Java-inspired roster**, not a replacement for the native Tab key or Bedrock's built-in player list. A true client-integrated TAB-style screen would require a separately maintained client/resource-pack UI layer.
+
 ## Guardian companions
 
 Players can summon one owner-bound vanilla wolf per dimension with `/innygr:companion summon` and dismiss it with `/innygr:companion dismiss`. The wolf is tamed to its summoner, so it recognizes that player as its owner and uses vanilla follow/defence behavior. It can defend its owner when threatened; the current server-only implementation does not force it to attack every other player on sight.
@@ -65,7 +69,7 @@ Multiple custom enchantments can coexist on one compatible vanilla item. The scr
 
 Operators apply a prototype using `/innygr:enchant <vitality|safeguard|aquatic|springload|defender|water_affinity|prospector> <1-3>` while wearing or holding the matching item.
 
-See [the enchantment plan](docs/ENCHANTMENTS.md), [the off-hand plan](docs/OFFHAND.md), the [disposable-world testing guide](docs/TESTING.md), the [dedicated-server test setup](docs/DISPOSABLE-BDS-SETUP.md), and the [roadmap](ROADMAP.md).
+See [the enchantment plan](docs/ENCHANTMENTS.md), [the off-hand plan](docs/OFFHAND.md), the [integration plan](docs/INTEGRATIONS.md), the [disposable-world testing guide](docs/TESTING.md), the [dedicated-server test setup](docs/DISPOSABLE-BDS-SETUP.md), and the [roadmap](ROADMAP.md).
 
 ## Repository layout
 
@@ -92,7 +96,7 @@ See [the enchantment plan](docs/ENCHANTMENTS.md), [the off-hand plan](docs/OFFHA
 
 ## Automated checks
 
-Build the versioned `.mcpack` locally with `python3 tools/package_pack.py`. The archive contains only the manifest and server script; the builder also writes a SHA-256 sidecar. GitHub Actions uploads both as a 14-day artifact named `InnygrEnchantments-v0.1.5.3`. The builder validates version/manifest consistency, refuses output paths that would overwrite source files, and replaces the archive atomically.
+Build the versioned `.mcpack` locally with `python3 tools/package_pack.py`. The archive contains only the manifest and server script; the builder also writes a SHA-256 sidecar. GitHub Actions uploads both as a 14-day artifact named `InnygrEnchantments-v0.1.5.4`. The builder validates version/manifest consistency, refuses output paths that would overwrite source files, and replaces the archive atomically.
 
 Run the checks locally:
 

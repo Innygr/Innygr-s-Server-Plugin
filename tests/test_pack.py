@@ -32,6 +32,15 @@ class BehaviorPackContractTests(unittest.TestCase):
             manifest["dependencies"][0]["module_name"], "@minecraft/server"
         )
         self.assertEqual(manifest["dependencies"][0]["version"], "2.10.0")
+        self.assertEqual(manifest["dependencies"][1]["module_name"], "@minecraft/server-ui")
+        self.assertEqual(manifest["dependencies"][1]["version"], "2.0.0")
+
+    def test_roster_uses_server_ui_and_is_player_accessible(self):
+        self.assertIn('from "@minecraft/server-ui"', SCRIPT)
+        command = SCRIPT.split('name: "innygr:roster"', 1)[1].split("registry.registerEnum", 1)[0]
+        self.assertIn("CommandPermissionLevel.Any", command)
+        self.assertIn("cheatsRequired: false", command)
+        self.assertIn("ROSTER_PAGE_SIZE = 20", SCRIPT)
 
     def test_pack_has_no_client_resource_assets(self):
         self.assertFalse((ROOT / "textures").exists())
