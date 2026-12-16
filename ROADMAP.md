@@ -1,6 +1,6 @@
 # Roadmap
 
-## Current candidate: v0.1.5.4
+## Current candidate: v0.1.5.5
 
 - [x] Establish four-part project versioning and version-named commit convention.
 - [x] Generate versioned `.mcpack` output with SHA-256 sidecar and repository-wide output-path protection.
@@ -13,6 +13,9 @@
 - [x] Resolve automatic-height world spawn for Voidbound; do not cancel damage without a usable destination.
 - [x] Promote a generic paginated online-player roster from the IMLCP prototype into regular development, without ARG aliases or story behavior.
 - [x] Add runtime and pack-contract coverage for roster registration, sorting, selection, pagination, and disconnected players.
+- [x] Add Surefooted I–III to boots, reducing only fall damage by 25% / 50% / 75% through the before-hurt event.
+- [x] Add runtime checks for all three Surefooted levels and non-fall/unmarked-item behavior.
+- [ ] Verify Surefooted balance and event behavior in a disposable world.
 - [ ] Verify the roster form on Windows and iOS Bedrock clients.
 - [ ] Complete disposable-world verification on the target Bedrock runtime.
 - [ ] Record multiplayer and basic performance results.

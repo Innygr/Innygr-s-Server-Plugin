@@ -60,8 +60,17 @@ class BehaviorPackContractTests(unittest.TestCase):
                 )
                 self.assertIn(item_id, SCRIPT)
 
+    def test_surefooted_is_a_boots_enchantment_for_fall_damage_only(self):
+        self.assertIn("surefooted:", SCRIPT)
+        self.assertIn("SUREFOOTED_DAMAGE_MULTIPLIERS = [1, 0.75, 0.5, 0.25]", SCRIPT)
+        self.assertIn('event.damageSource?.cause !== "fall"', SCRIPT)
+        self.assertIn('readEnchantmentLevel(boots, "surefooted")', SCRIPT)
+        self.assertIn("event.damage = Math.max(0, event.damage * SUREFOOTED_DAMAGE_MULTIPLIERS[level])", SCRIPT)
+
     def test_voidbound_cancels_void_damage_before_scheduling_return(self):
-        self.assertIn("world.beforeEvents.entityHurt.subscribe(handleVoidbound)", SCRIPT)
+        self.assertIn("world.beforeEvents.entityHurt.subscribe((event) => {", SCRIPT)
+        self.assertIn("handleSurefooted(event);", SCRIPT)
+        self.assertIn("handleVoidbound(event);", SCRIPT)
         handler = re.search(
             r"function handleVoidbound\(event\) \{(?P<body>[\s\S]*?)\n\}",
             SCRIPT,

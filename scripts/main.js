@@ -52,6 +52,13 @@ const ENCHANTMENT_DEFINITIONS = {
     slotName: "boots",
     maxLevel: 3,
   },
+  surefooted: {
+    displayName: "Surefooted",
+    slot: EquipmentSlot.Feet,
+    accepts: (typeId) => typeId.endsWith("_boots"),
+    slotName: "boots",
+    maxLevel: 3,
+  },
   defender: {
     displayName: "Defender",
     slot: EquipmentSlot.Offhand,
@@ -69,6 +76,7 @@ const ENCHANTMENT_DEFINITIONS = {
 };
 
 const PROSPECTOR_CHANCES = [0, 0.05, 0.10, 0.15];
+const SUREFOOTED_DAMAGE_MULTIPLIERS = [1, 0.75, 0.5, 0.25];
 const ENDERSTEEL_PIECES = {
   head: {
     slot: EquipmentSlot.Head,
@@ -411,6 +419,28 @@ function getVoidboundDestination() {
   };
 }
 
+
+function handleSurefooted(event) {
+  try {
+    if (event.damageSource?.cause !== "fall") return;
+
+    const player = event.hurtEntity;
+    if (!player || player.typeId !== "minecraft:player") return;
+
+    const equippable = getEquippable(player);
+    if (!equippable) return;
+
+    const boots = equippable.getEquipment(EquipmentSlot.Feet);
+    const level = readEnchantmentLevel(boots, "surefooted");
+    if (level < 1 || level > 3) return;
+    if (typeof event.damage !== "number" || !Number.isFinite(event.damage) || event.damage <= 0) return;
+
+    event.damage = Math.max(0, event.damage * SUREFOOTED_DAMAGE_MULTIPLIERS[level]);
+  } catch {
+    // If equipment or damage data is unavailable, leave vanilla damage unchanged.
+  }
+}
+
 function handleVoidbound(event) {
   try {
     const player = event.hurtEntity;
@@ -699,6 +729,7 @@ system.beforeEvents.startup.subscribe((event) => {
     "prospector",
     "safeguard",
     "springload",
+    "surefooted",
     "defender",
     "water_affinity",
   ]);
@@ -735,7 +766,10 @@ system.beforeEvents.startup.subscribe((event) => {
 });
 
 world.afterEvents.playerBreakBlock.subscribe(handleProspectorBlockBreak);
-world.beforeEvents.entityHurt.subscribe(handleVoidbound);
+world.beforeEvents.entityHurt.subscribe((event) => {
+  handleSurefooted(event);
+  handleVoidbound(event);
+});
 
 // One check per second per online player. No client-side scripts or assets.
 system.runInterval(() => {

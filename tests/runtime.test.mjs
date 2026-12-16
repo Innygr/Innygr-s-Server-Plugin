@@ -306,6 +306,7 @@ test("all enchantments accept levels I-III only in their intended equipment slot
     prospector: "Prospector",
     safeguard: "Safeguard",
     springload: "Springload",
+    surefooted: "Surefooted",
     defender: "Defender",
     water_affinity: "Water Affinity",
   };
@@ -316,6 +317,7 @@ test("all enchantments accept levels I-III only in their intended equipment slot
     ["prospector", "Mainhand", "minecraft:diamond_pickaxe"],
     ["safeguard", "Chest", "minecraft:diamond_chestplate"],
     ["springload", "Feet", "minecraft:diamond_boots"],
+    ["surefooted", "Feet", "minecraft:diamond_boots"],
     ["defender", "Offhand", "minecraft:shield"],
     ["water_affinity", "Offhand", "minecraft:nautilus_shell"],
   ];
@@ -534,6 +536,51 @@ test("shared effect types keep the strongest equipped enchantment level", () => 
   player.effects.delete("resistance");
   h.callbacks.interval();
   assert.equal(player.effects.get("resistance").amplifier, 2);
+});
+
+
+test("Surefooted reduces only fall damage by 25, 50, and 75 percent", () => {
+  const cases = [[1, 7.5], [2, 5], [3, 2.5]];
+  for (const [level, expectedDamage] of cases) {
+    const h = createHarness();
+    const boots = makeItem("minecraft:diamond_boots", [`§0[IE:surefooted:${level}]`]);
+    const player = makePlayer({ Feet: boots });
+    const event = {
+      hurtEntity: player,
+      damageSource: { cause: "fall" },
+      damage: 10,
+      cancel: false,
+    };
+
+    h.callbacks.voidbound(event);
+    assert.equal(event.damage, expectedDamage);
+    assert.equal(event.cancel, false);
+  }
+});
+
+test("Surefooted does not alter other damage or unmarked boots", () => {
+  const h = createHarness();
+  const player = makePlayer({
+    Feet: makeItem("minecraft:diamond_boots", ["§7Unrelated note"]),
+  });
+  const fallEvent = {
+    hurtEntity: player,
+    damageSource: { cause: "fall" },
+    damage: 10,
+    cancel: false,
+  };
+  h.callbacks.voidbound(fallEvent);
+  assert.equal(fallEvent.damage, 10);
+
+  player.slots.set("Feet", makeItem("minecraft:diamond_boots", ["§0[IE:surefooted:3]"]));
+  const fireEvent = {
+    hurtEntity: player,
+    damageSource: { cause: "fire" },
+    damage: 10,
+    cancel: false,
+  };
+  h.callbacks.voidbound(fireEvent);
+  assert.equal(fireEvent.damage, 10);
 });
 
 test("Voidbound resolves the automatic spawn height before cancelling void damage", () => {

@@ -10,6 +10,7 @@ These are **server-managed enchantment effects** applied to vanilla items. They 
 | Safeguard I–III | Chestplate | Resistance; higher levels increase strength | Implemented; needs in-game balance testing |
 | Aquatic I–III | Helmet | Water Breathing and level-scaled Conduit Power | Implemented |
 | Springload I–III | Boots | Jump Boost; higher levels increase strength | Implemented; needs in-game balance testing |
+| Surefooted I–III | Boots | Reduces fall damage by 25% / 50% / 75% | Implemented; needs in-game balance testing |
 | Prospector I–III | Pickaxe | Chance for one bonus ore drop | Implemented; needs in-game balance testing |
 | Defender I–III | Off-hand shield | Resistance while the vanilla shield is held | Implemented; needs in-game balance testing |
 | Water Affinity I–III | Off-hand nautilus shell | Water Breathing and level-scaled Conduit Power | Implemented; needs in-game balance testing |
@@ -42,12 +43,13 @@ Operators apply a prototype to the matching item held in the main hand or worn i
 /innygr:enchant safeguard 2
 /innygr:enchant aquatic 1
 /innygr:enchant springload 2
+/innygr:enchant surefooted 2
 /innygr:enchant prospector 3
 /innygr:enchant defender 1
 /innygr:enchant water_affinity 2
 ```
 
-Vitality and Safeguard require a chestplate, Aquatic requires a helmet, Springload requires boots, Prospector requires a pickaxe in the main hand, Defender requires a shield in the off-hand, and Water Affinity requires a nautilus shell in the off-hand.
+Vitality and Safeguard require a chestplate, Aquatic requires a helmet, Springload and Surefooted require boots, Prospector requires a pickaxe in the main hand, Defender requires a shield in the off-hand, and Water Affinity requires a nautilus shell in the off-hand.
 
 ## Prospector behavior
 
@@ -65,11 +67,12 @@ The next candidates come from the agreed design pool drawing inspiration from **
 - **Defence and survival:** Resilience, Potion Barrier, Deflect, Health Synergy, Stone.
 - **Movement and exploration:** Surefooted, Explorer.
 - **Utility and defensive effects:** Chilling, Snowball, Stealth, Cool Down, Shadowcloak.
-- **Implemented from the approved pool:** Defender, Water Affinity, Vitality, Safeguard, Springload.
+- **Implemented from the approved pool:** Defender, Water Affinity, Vitality, Safeguard, Springload, Surefooted.
 
 ## Technical notes
 
 - Vitality, Aquatic, Safeguard, Springload, Defender, and Water Affinity are refreshed once per second per online player.
+- Surefooted is event-driven: it modifies only the incoming fall-damage value in the before-hurt callback, with no polling loop.
 - Defender uses the vanilla off-hand shield; Water Affinity uses a vanilla off-hand nautilus shell. Neither replaces vanilla equipment or requires client assets.
 - Prospector uses an event callback rather than a repeating block scan.
 - Endersteel markers are stored in armor lore and checked on the cancellable before-hurt event; no continuous void scan is used. The damage is cancelled before the cross-dimension teleport is scheduled.
