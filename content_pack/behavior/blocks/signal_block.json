@@ -15,6 +15,15 @@
           "render_method": "opaque"
         }
       },
+      "minecraft:item_visual": {
+        "geometry": "minecraft:geometry.full_block",
+        "material_instances": {
+          "*": {
+            "texture": "innygr_signal_block",
+            "render_method": "opaque"
+          }
+        }
+      },
       "minecraft:destructible_by_mining": {
         "seconds_to_destroy": 3
       },

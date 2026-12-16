@@ -5,7 +5,7 @@ The regular InnygrEnchantments pack remains a small, server-side-only Behavior P
 ## What's included
 
 - `innygr:field_scout`: a passive developer fixture. It wanders and looks around; it has no combat target or attack behavior.
-- `innygr:signal_block`: a placeable custom block with its own loot-table definition.
+- `innygr:signal_block`: a placeable custom block with its own loot-table definition and an explicit full-block `minecraft:item_visual` that reuses its placed-block texture alias.
 - The entity uses vanilla pig geometry, texture, and render assets as temporary placeholders.
 - The block uses the vanilla stone texture as a temporary placeholder.
 - The custom identifiers and file layout are ready for original models, textures, animation controllers, block states, and future script-backed interactions.
@@ -54,7 +54,7 @@ In a disposable Creative world with cheats enabled:
 /give @s innygr:signal_block 1
 ```
 
-Confirm that the Field Scout spawns, moves passively, and renders on both Windows and iOS clients. Place and break Signal Blocks and confirm they render and drop correctly. Inspect the content log for missing client entity, geometry, texture, or loot-table warnings.
+Confirm that the Field Scout spawns, moves passively, and renders on both Windows and iOS clients. Confirm Signal Block uses its full-block held/inventory visual, then place and break it and verify its rendered form and self-drop. Inspect the content log for missing client entity, geometry, texture, or loot-table warnings.
 
 ## Replacing the placeholders
 

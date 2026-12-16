@@ -90,6 +90,17 @@ def validate_content() -> tuple[str, tuple[int, int, int, int]]:
         raise ValueError("Custom blocks need both geometry and material_instances components.")
     if block_components["minecraft:material_instances"].get("*", {}).get("texture") != "innygr_signal_block":
         raise ValueError("Signal Block material must use the innygr_signal_block texture alias.")
+    item_visual = block_components.get("minecraft:item_visual")
+    if not isinstance(item_visual, dict):
+        raise ValueError("Signal Block must define minecraft:item_visual for its held/inventory appearance.")
+    if item_visual.get("geometry") != "minecraft:geometry.full_block":
+        raise ValueError("Signal Block item_visual must use minecraft:geometry.full_block.")
+    item_material = item_visual.get("material_instances", {}).get("*", {})
+    if (
+        item_material.get("texture") != "innygr_signal_block"
+        or item_material.get("render_method") != "opaque"
+    ):
+        raise ValueError("Signal Block item_visual must reuse its opaque innygr_signal_block material.")
 
     terrain = read_json(RESOURCE_ROOT / "textures" / "terrain_texture.json")
     if "innygr_signal_block" not in terrain.get("texture_data", {}):

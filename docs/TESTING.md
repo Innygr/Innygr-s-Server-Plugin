@@ -1,23 +1,23 @@
-# v0.1.5.14 disposable-world test guide
+# v0.1.5.15 disposable-world test guide
 
-This guide is for the **v0.1.5.14 testing candidate**. It is not a live-server deployment guide. **Do not install this pack into The Cat Server's live world during testing.**
+This guide is for the **v0.1.5.15 testing candidate**. It is not a live-server deployment guide. **Do not install this pack into The Cat Server's live world during testing.**
 
 ## 1. Identify the exact candidate
 
-The repository's `VERSION` file must read `v0.1.5.14`. Use the GitHub Actions artifact named `InnygrEnchantments-v0.1.5.14` from the successful workflow run for the candidate commit, or build locally:
+The repository's `VERSION` file must read `v0.1.5.15`. Use the GitHub Actions artifact named `InnygrEnchantments-v0.1.5.15` from the successful workflow run for the candidate commit, or build locally:
 
 ```bash
 cat VERSION
 python3 tools/package_pack.py
 cd dist
-sha256sum -c InnygrEnchantments-v0.1.5.14.mcpack.sha256
+sha256sum -c InnygrEnchantments-v0.1.5.15.mcpack.sha256
 ```
 
 Record the full commit SHA and package SHA-256 in [the results template](TEST-RESULTS-TEMPLATE.md). Do not mix a package from one commit with a report for another. The package contains only `manifest.json` and `scripts/main.js`; the checksum is a separate sidecar.
 
 ## 1A. Optional World Content add-on
 
-Build with `python3 tools/package_content.py` or download the `InnygrWorldContent-v0.1.5.14` Actions artifact. It includes a combined `.mcaddon` plus separate Behavior and Resource `.mcpack` files and SHA-256 sidecars. Import the combined `.mcaddon` only into a disposable world. Confirm the Behavior Pack activates its paired Resource Pack through the manifest dependency.
+Build with `python3 tools/package_content.py` or download the `InnygrWorldContent-v0.1.5.15` Actions artifact. It includes a combined `.mcaddon` plus separate Behavior and Resource `.mcpack` files and SHA-256 sidecars. Import the combined `.mcaddon` only into a disposable world. Confirm the Behavior Pack activates its paired Resource Pack through the manifest dependency.
 
 Smoke-test in Creative with cheats enabled:
 
@@ -26,7 +26,7 @@ Smoke-test in Creative with cheats enabled:
 /give @s innygr:signal_block 1
 ```
 
-Confirm the Field Scout spawns and wanders passively, and Signal Block can be placed, rendered, broken, and dropped. The current pig and stone visuals are placeholders, not final assets. Test both Windows and iOS clients and check content logs for missing geometry, texture, entity, or loot references. Do not enable the add-on in the live world.
+Confirm the Field Scout spawns and wanders passively. Confirm Signal Block uses its full-block held/inventory visual, can be placed and rendered, and drops itself when broken. The current pig and stone visuals are placeholders, not final assets. Test both Windows and iOS clients and check content logs for missing geometry, texture, entity, or loot references. Do not enable the add-on in the live world.
 
 ## 2. Prepare an isolated test environment
 

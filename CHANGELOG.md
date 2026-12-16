@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.1.5.15 — Signal Block item visual
+
+### Improved
+- Add the stable `minecraft:item_visual` component so Signal Block uses its full-block geometry and matching stone-placeholder material when held or represented in inventory.
+- Validate the item visual geometry, texture alias, and opaque render method in both the content-pack builder and regression tests.
+- Update the content-pack smoke-test guide and version references.
+
+### Validation
+- Full CI validates both independent pack builds, their checksums, and the Signal Block item-visual contract.
+- Actual held/inventory rendering still requires disposable-world testing on Windows and iOS.
+
 ## v0.1.5.14 — optional World Content add-on
 
 ### Added

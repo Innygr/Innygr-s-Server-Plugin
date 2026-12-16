@@ -50,6 +50,10 @@ class WorldContentDefinitionTests(unittest.TestCase):
         components = block["minecraft:block"]["components"]
         self.assertEqual(block["minecraft:block"]["description"]["identifier"], "innygr:signal_block")
         self.assertEqual(components["minecraft:material_instances"]["*"]["texture"], "innygr_signal_block")
+        item_visual = components["minecraft:item_visual"]
+        self.assertEqual(item_visual["geometry"], "minecraft:geometry.full_block")
+        self.assertEqual(item_visual["material_instances"]["*"]["texture"], "innygr_signal_block")
+        self.assertEqual(item_visual["material_instances"]["*"]["render_method"], "opaque")
         self.assertIn("innygr_signal_block", terrain["texture_data"])
         self.assertEqual(loot["minecraft:loot_table"]["pools"][0]["entries"][0]["name"], "innygr:signal_block")
 
