@@ -473,7 +473,7 @@ function announceImlcpMessage(message) {
   if (
     normalized.length < 1 ||
     normalized.length > 240 ||
-    /[\\u0000-\\u001F\\u007F§]/.test(normalized)
+    /[\u0000-\u001F\u007F§]/.test(normalized)
   ) {
     return commandResult(
       CustomCommandStatus.Failure,

@@ -398,13 +398,19 @@ test("template mob command spawns only the development fixture", () => {
 test("admin inspect reports display alias separately from the authenticated gamertag", () => {
   const h = createHarness();
   const admin = makePlayer();
+  admin.sentMessages = [];
+  const originalSendMessage = admin.sendMessage;
+  admin.sendMessage = (message) => {
+    admin.sentMessages.push(message);
+    originalSendMessage(message);
+  };
   const target = makePlayer();
   target.name = "RealGamertag";
   target.setDynamicProperty("imlcp:display_alias", "UnidentifiedPerson");
   runCommand(h, "imlcp:inspect", admin, [[target]]);
-  assert.match(admin.lastMessage, /Account gamertag: RealGamertag/);
-  assert.match(admin.lastMessage, /Displayed name: UnidentifiedPerson/);
-  assert.match(admin.lastMessage, /not an Xbox XUID/);
+  assert.ok(admin.sentMessages.some((message) => message.includes("Account gamertag: RealGamertag")));
+  assert.ok(admin.sentMessages.some((message) => message.includes("Displayed name: UnidentifiedPerson")));
+  assert.ok(admin.sentMessages.some((message) => message.includes("not an Xbox XUID")));
 });
 
 test("registers player companion command and admin utility commands", () => {
