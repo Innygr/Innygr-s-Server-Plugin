@@ -1,13 +1,13 @@
 {
   "format_version": 2,
   "header": {
-    "name": "InnygrEnchantments",
-    "description": "Server-side gameplay utilities and enchantment prototypes for The Cat Server.",
+    "name": "Innygr Server Pack - IMLCP",
+    "description": "IMLCP systems, interactive terminal blocks, and extensible Bedrock gameplay prototypes.",
     "uuid": "263b6506-b1c7-4d59-a227-45d7088ba84c",
     "version": [
       0,
-      1,
-      5
+      2,
+      0
     ],
     "min_engine_version": [
       1,
@@ -22,8 +22,8 @@
       "uuid": "75cbcf43-bdc8-4b45-be78-605477a3d5b8",
       "version": [
         0,
-        1,
-        5
+        2,
+        0
       ],
       "entry": "scripts/main.js"
     }
@@ -36,6 +36,14 @@
     {
       "module_name": "@minecraft/server-ui",
       "version": "2.0.0"
+    },
+    {
+      "uuid": "f49fbe91-c45a-4a8f-b9f0-b7e3e0b52d69",
+      "version": [
+        0,
+        2,
+        0
+      ]
     }
   ]
 }

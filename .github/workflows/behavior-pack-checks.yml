@@ -1,10 +1,10 @@
-name: Behavior Pack checks
+name: IMLCP pack checks
 
 on:
   push:
-    branches: [development, IMLCP]
+    branches: [IMLCP]
   pull_request:
-    branches: [development, IMLCP]
+    branches: [IMLCP]
 
 jobs:
   validate:
@@ -23,20 +23,21 @@ jobs:
         run: node --input-type=module --check < scripts/main.js
       - name: Run mocked Script API runtime tests
         run: node --test tests/runtime.test.mjs
-      - name: Run Behavior Pack regression tests
+      - name: Run Behavior and Resource Pack regression tests
         run: python3 -m unittest discover -s tests -v
-      - name: Build versioned distributable Behavior Pack
+      - name: Build Behavior Pack, Resource Pack, and Add-On bundle
         run: python3 tools/package_pack.py
-      - name: Verify package checksum
+      - name: Verify all package checksums
         run: |
           cd dist
-          sha256sum -c "InnygrEnchantments-${{ steps.version.outputs.value }}.mcpack.sha256"
-      - name: Upload versioned Behavior Pack and checksum
+          sha256sum -c *.sha256
+      - name: Upload versioned IMLCP packages
         uses: actions/upload-artifact@v4
         with:
-          name: InnygrEnchantments-${{ steps.version.outputs.value }}
+          name: IMLCP-${{ steps.version.outputs.value }}
           path: |
             dist/*.mcpack
-            dist/*.mcpack.sha256
+            dist/*.mcaddon
+            dist/*.sha256
           if-no-files-found: error
           retention-days: 14

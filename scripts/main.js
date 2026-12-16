@@ -306,6 +306,206 @@ function openPlayerRoster(player) {
   });
 }
 
+
+function getImlcpStatusText() {
+  const online = world.getPlayers();
+  const aliased = online.filter((player) => getStoredAlias(player)).length;
+  return [
+    "§5[IMLCP] §rSYSTEM STATUS",
+    `Online players: ${online.length}`,
+    `Active display aliases: ${aliased}`,
+    "Identity store: player dynamic properties",
+    "Terminal block: imlcp:terminal",
+    "Template entity: imlcp:template_mob",
+  ].join("\\n");
+}
+
+function sendImlcpHelp(player) {
+  player.sendMessage([
+    "§5[IMLCP] §rCOMMAND REFERENCE",
+    "/imlcp:menu — open the IMLCP interface",
+    "/imlcp:roster — show online players",
+    "/imlcp:identity — view your displayed identity",
+    "/imlcp:status — show system status",
+    "/imlcp:nick <players> <alias> — operator alias assignment",
+    "/imlcp:unnick <players> — operator alias reset",
+    "/imlcp:inspect <players> — operator identity inspection",
+    "/imlcp:announce <message> — operator announcement",
+    "/imlcp:spawn_template — spawn the development test entity",
+  ].join("\\n"));
+}
+
+function openImlcpMenu(player) {
+  const form = new ActionFormData()
+    .title("IMLCP | Main Interface")
+    .body("Intermediate Level Containment Program\\nSelect a panel.")
+    .button("Player roster")
+    .button("My identity")
+    .button("System status")
+    .button("Command reference");
+
+  form.show(player).then((response) => {
+    if (!player.isValid || response.canceled || response.selection === undefined) return;
+    switch (response.selection) {
+      case 0:
+        openPlayerRoster(player);
+        break;
+      case 1: {
+        const alias = getStoredAlias(player);
+        player.sendMessage(
+          alias
+            ? `§5[IMLCP] §rDisplayed identity: ${alias} (account: ${player.name}).`
+            : `§5[IMLCP] §rDisplayed identity: ${player.name} (no alias configured).`
+        );
+        break;
+      }
+      case 2:
+        player.sendMessage(getImlcpStatusText());
+        break;
+      case 3:
+        sendImlcpHelp(player);
+        break;
+      default:
+        break;
+    }
+  }).catch(() => {
+    try {
+      if (player.isValid) {
+        player.sendMessage("§c[IMLCP] Could not open the interface. Close any other open form and retry.");
+      }
+    } catch {
+      // Ignore disconnect during UI failure reporting.
+    }
+  });
+}
+
+function handleTerminalInteraction(event) {
+  try {
+    const player = event.player;
+    if (!player) return;
+
+    const properties = event.block.getComponent("minecraft:dynamic_properties");
+    if (!properties) {
+      player.sendMessage("§c[IMLCP] This terminal could not access its local storage.");
+      return;
+    }
+
+    const previous = properties.get("interaction_count");
+    const count = (typeof previous === "number" && Number.isFinite(previous) && previous >= 0)
+      ? previous
+      : 0;
+    const nextCount = count + 1;
+    properties.set("interaction_count", nextCount);
+
+    system.run(() => {
+      try {
+        if (!player.isValid) return;
+        const form = new ActionFormData()
+          .title("IMLCP | Access Terminal")
+          .body([
+            "TERMINAL STATUS: ONLINE",
+            `Local interaction count: ${nextCount}`,
+            `Connected account: ${getDisplayName(player)}`,
+            "",
+            "Select an available panel.",
+          ].join("\\n"))
+          .button("Open player roster")
+          .button("My identity")
+          .button("System status")
+          .button("Close");
+
+        form.show(player).then((response) => {
+          if (!player.isValid || response.canceled || response.selection === undefined) return;
+          if (response.selection === 0) openPlayerRoster(player);
+          else if (response.selection === 1) {
+            const alias = getStoredAlias(player);
+            player.sendMessage(
+              alias
+                ? `§5[IMLCP] §rDisplayed identity: ${alias} (account: ${player.name}).`
+                : `§5[IMLCP] §rDisplayed identity: ${player.name} (no alias configured).`
+            );
+          } else if (response.selection === 2) {
+            player.sendMessage(getImlcpStatusText());
+          }
+        }).catch(() => {
+          try {
+            if (player.isValid) player.sendMessage("§c[IMLCP] The terminal interface could not be displayed.");
+          } catch {
+            // Ignore disconnect during UI error reporting.
+          }
+        });
+      } catch {
+        // A terminal interaction must never interrupt the game tick.
+      }
+    });
+  } catch {
+    // Fail closed if a block is unloaded or its block-entity storage is unavailable.
+  }
+}
+
+function inspectSelectedPlayers(admin, selection) {
+  const targets = getSelectedPlayers(selection);
+  if (targets.length === 0) {
+    return commandResult(CustomCommandStatus.Failure, "No online players matched that selector.");
+  }
+
+  for (const target of targets) {
+    const alias = getStoredAlias(target);
+    admin.sendMessage([
+      "§5[IMLCP] §rIDENTITY RECORD",
+      `Account gamertag: ${target.name}`,
+      `Displayed name: ${getDisplayName(target)}`,
+      `Alias configured: ${alias ? "yes" : "no"}`,
+      `Dimension: ${target.dimension.id}`,
+      "Note: this is not an Xbox XUID or an anonymity guarantee.",
+    ].join("\\n"));
+  }
+
+  return commandResult(CustomCommandStatus.Success, `Displayed ${targets.length} identity record(s).`);
+}
+
+function announceImlcpMessage(message) {
+  if (typeof message !== "string") {
+    return commandResult(CustomCommandStatus.Failure, "Provide an announcement message.");
+  }
+
+  const normalized = message.trim();
+  if (
+    normalized.length < 1 ||
+    normalized.length > 240 ||
+    /[\\u0000-\\u001F\\u007F§]/.test(normalized)
+  ) {
+    return commandResult(
+      CustomCommandStatus.Failure,
+      "Announcements must be 1-240 characters and cannot contain formatting or control characters."
+    );
+  }
+
+  world.sendMessage(`§5[IMLCP ANNOUNCEMENT] §r${normalized}`);
+  return commandResult(CustomCommandStatus.Success, "Announcement sent.");
+}
+
+function spawnTemplateMob(player) {
+  try {
+    const location = player.location;
+    const mob = player.dimension.spawnEntity("imlcp:template_mob", {
+      x: location.x + 2,
+      y: location.y,
+      z: location.z,
+    });
+    mob.nameTag = "Template Mob (Development)";
+    return commandResult(
+      CustomCommandStatus.Success,
+      "Spawned the non-canon template entity for testing."
+    );
+  } catch {
+    return commandResult(
+      CustomCommandStatus.Failure,
+      "Could not spawn the template entity here. Confirm both packs are enabled."
+    );
+  }
+}
+
 function getEquippable(player) {
   return player.getComponent(EntityComponentTypes.Equippable);
 }
@@ -623,6 +823,10 @@ function handleProspectorBlockBreak(event) {
 
 system.beforeEvents.startup.subscribe((event) => {
   const registry = event.customCommandRegistry;
+  event.blockComponentRegistry.registerCustomComponent(
+    "imlcp:terminal_interaction",
+    { onPlayerInteract: handleTerminalInteraction }
+  );
 
   registry.registerCommand(
     {
@@ -699,6 +903,118 @@ system.beforeEvents.startup.subscribe((event) => {
         openPlayerRoster(player);
         return commandResult(CustomCommandStatus.Success, "Opening the player list.");
       });
+    }
+  );
+
+
+  registry.registerCommand(
+    {
+      name: "imlcp:menu",
+      description: "Open the IMLCP main interface.",
+      permissionLevel: CommandPermissionLevel.Any,
+      cheatsRequired: false,
+    },
+    (origin) => {
+      const player = origin.sourceEntity;
+      if (!player || player.typeId !== "minecraft:player") {
+        return commandResult(CustomCommandStatus.Failure, "Run this command in-game as a player.");
+      }
+      return queuePlayerAction(player, () => {
+        openImlcpMenu(player);
+        return commandResult(CustomCommandStatus.Success, "Opening IMLCP.");
+      });
+    }
+  );
+
+  registry.registerCommand(
+    {
+      name: "imlcp:help",
+      description: "Show the IMLCP command reference.",
+      permissionLevel: CommandPermissionLevel.Any,
+      cheatsRequired: false,
+    },
+    (origin) => {
+      const player = origin.sourceEntity;
+      if (!player || player.typeId !== "minecraft:player") {
+        return commandResult(CustomCommandStatus.Failure, "Run this command in-game as a player.");
+      }
+      return queuePlayerAction(player, () => {
+        sendImlcpHelp(player);
+        return commandResult(CustomCommandStatus.Success, "Command reference displayed.");
+      });
+    }
+  );
+
+  registry.registerCommand(
+    {
+      name: "imlcp:status",
+      description: "Show current IMLCP service status.",
+      permissionLevel: CommandPermissionLevel.Any,
+      cheatsRequired: false,
+    },
+    (origin) => {
+      const player = origin.sourceEntity;
+      if (!player || player.typeId !== "minecraft:player") {
+        return commandResult(CustomCommandStatus.Failure, "Run this command in-game as a player.");
+      }
+      return queuePlayerAction(player, () => {
+        player.sendMessage(getImlcpStatusText());
+        return commandResult(CustomCommandStatus.Success, "Status displayed.");
+      });
+    }
+  );
+
+  registry.registerCommand(
+    {
+      name: "imlcp:inspect",
+      description: "Inspect selected online players' display identities.",
+      permissionLevel: CommandPermissionLevel.Admin,
+      cheatsRequired: false,
+      mandatoryParameters: [
+        { type: CustomCommandParamType.PlayerSelector, name: "targets" },
+      ],
+    },
+    (origin, args) => {
+      const admin = origin.sourceEntity;
+      if (!admin || admin.typeId !== "minecraft:player") {
+        return commandResult(CustomCommandStatus.Failure, "Run this command in-game as an operator.");
+      }
+      return queuePlayerAction(admin, () => inspectSelectedPlayers(admin, args[0]));
+    }
+  );
+
+  registry.registerCommand(
+    {
+      name: "imlcp:announce",
+      description: "Broadcast an IMLCP announcement.",
+      permissionLevel: CommandPermissionLevel.Admin,
+      cheatsRequired: false,
+      mandatoryParameters: [
+        { type: CustomCommandParamType.String, name: "message" },
+      ],
+    },
+    (origin, args) => {
+      const admin = origin.sourceEntity;
+      if (!admin || admin.typeId !== "minecraft:player") {
+        return commandResult(CustomCommandStatus.Failure, "Run this command in-game as an operator.");
+      }
+      return queuePlayerAction(admin, () => announceImlcpMessage(args[0]));
+    }
+  );
+
+  registry.registerCommand(
+    {
+      name: "imlcp:spawn_template",
+      description: "Spawn the generic development test entity.",
+      permissionLevel: CommandPermissionLevel.Admin,
+      cheatsRequired: false,
+    },
+    (origin) => {
+      const admin = origin.sourceEntity;
+      if (!admin || admin.typeId !== "minecraft:player") {
+        return commandResult(CustomCommandStatus.Failure, "Run this command in-game as an operator.");
+      }
+      return queuePlayerAction(admin, () => spawnTemplateMob(admin));
     }
   );
 

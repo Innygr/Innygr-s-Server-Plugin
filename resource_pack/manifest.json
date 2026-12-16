@@ -1,0 +1,29 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "IMLCP Resources",
+    "description": "Paired client resources for IMLCP blocks and development entities.",
+    "uuid": "f49fbe91-c45a-4a8f-b9f0-b7e3e0b52d69",
+    "version": [
+      0,
+      2,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      26,
+      50
+    ]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "f14a3d6c-0c21-4b59-b930-f4da21c0a23b",
+      "version": [
+        0,
+        2,
+        0
+      ]
+    }
+  ]
+}

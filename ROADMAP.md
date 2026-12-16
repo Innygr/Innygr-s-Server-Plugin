@@ -1,84 +1,43 @@
 # Roadmap
 
-## Current candidate: v0.1.5.5 (IMLCP branch)
+## Current candidate: v0.2.0.0 (IMLCP branch)
 
-### IMLCP — identity and presence
-- [x] Add per-player display aliases stored as player entity dynamic properties.
-- [x] Add operator commands to set and reset aliases.
-- [x] Reapply saved aliases after player spawn and respawn.
-- [x] Add a server-driven in-game roster form that displays aliases.
-- [ ] Verify alias persistence through disconnect/reconnect and server restart on target BDS.
-- [ ] Verify form compatibility on Windows and iOS clients.
-- [ ] Investigate a supported way to suppress native join/leave announcements.
-- [ ] Prototype a resource-pack UI for a more TAB-like interface.
-- [ ] Prototype the browser-based 3D spectator bridge.
-- [ ] Integrate with mcserverkonsole after its v0.3 API is available and inspected.
+### IMLCP services
+- [x] Add persistent overhead display aliases and reset support.
+- [x] Add alias-aware player roster.
+- [x] Add a main menu, help, and service status commands.
+- [x] Add operator identity inspection and plain-text announcements.
+- [ ] Implement safe custom chat alias presentation where supported.
+- [ ] Find a supported, reliable approach to suppress vanilla join/leave messages.
+- [ ] Replace the command-opened form with a resource-pack UI closer to Java TAB.
+- [ ] Add configurable identity rules and per-world settings.
+- [ ] Complete the browser spectator data source and live 3D viewport.
+- [ ] Integrate with mcserverkonsole v0.3 after inspecting its final API.
 
-## Previous candidate: v0.1.5.3
+### Extensible content
+- [x] Add paired Behavior Pack and Resource Pack manifests.
+- [x] Add a custom terminal block with per-block dynamic-property storage.
+- [x] Add a script-backed terminal interaction panel.
+- [x] Add a passive template entity and matching client entity definition.
+- [x] Add multi-pack `.mcpack`/`.mcaddon` packaging and per-archive checksums.
+- [ ] Author approved custom geometry, textures, and animations in Blockbench.
+- [ ] Add production custom entities after their designs and behaviors are specified.
+- [ ] Add production custom blocks and items after their visual/functional designs are specified.
+- [ ] Add loot, spawn rules, recipes, and localization for approved content.
+- [ ] Validate custom content on Windows and iOS clients.
 
-- [x] Establish four-part project versioning and version-named commit convention.
-- [x] Generate versioned `.mcpack` output with SHA-256 sidecar and repository-wide output-path protection.
-- [x] Validate Bedrock manifest version against project version.
-- [x] Add CI checksum verification and versioned artifact naming.
-- [x] Prepare disposable-world test matrix, dedicated-server setup recipe, and results template.
-- [x] Enforce restricted-context write deferral in mocked runtime tests.
-- [x] Clean up companion entities after every post-spawn initialization failure and cover those failures in regression tests.
-- [x] Require correct Endersteel diamond armor types for Voidbound and test every enchantment level/item pairing.
-- [x] Resolve automatic-height world spawn for Voidbound; do not cancel damage without a usable destination.
-- [ ] Complete disposable-world verification on the target Bedrock runtime.
-- [ ] Record multiplayer and basic performance results.
-- [ ] Promote only a verified package to a release build.
+### Verification/deployment
+- [ ] Complete disposable-world testing on the target BDS version.
+- [ ] Test alias persistence through reconnect and BDS restart.
+- [ ] Test the terminal block's individual counter persistence.
+- [ ] Test template entity AI and pack distribution on multiple clients.
+- [ ] Record multiplayer and performance results.
+- [ ] Promote only a verified build; do not install on the live world before backup and review.
 
-## Phase 0 — Foundation
-- [x] Create the development branch.
-- [x] Establish project scope and development priorities.
-- [x] Confirm a stable Script API baseline: `@minecraft/server` 2.10.0.
-- [x] Select and add the MIT License.
-- [x] Add the Behavior Pack manifest and script entry point.
-- [x] Keep the pack server-side only: no Resource Pack or client-side scripts.
+## After the IMLCP milestone
 
-## Phase 1 — Utility enchantments
-- [x] Implement the enchantment marker and effect framework.
-- [x] Prototype Vitality (chestplate regeneration).
-- [x] Prototype Safeguard (chestplate Resistance).
-- [x] Prototype Aquatic (helmet water breathing and swimming utility).
-- [x] Prototype Springload (boots Jump Boost).
-- [x] Implement Prospector's server-side ore-break bonus.
-- [x] Implement Defender for vanilla off-hand shields.
-- [x] Implement Water Affinity for vanilla off-hand nautilus shells.
-- [ ] Implement the remaining approved candidate enchantments where stable API support exists.
-- [x] Add CI regression coverage for marker coexistence, level validation, effect refresh safeguards, and Prospector rules.
-- [ ] Test multi-enchantment lore persistence, command registration, effects, and ore drops in a disposable world.
-- [x] Add deterministic, versioned `.mcpack` packaging, SHA-256 sidecars, and CI artifact upload.
+Continue the normal gameplay-additions roadmap on the separate `development` branch. Keep IMLCP isolated until the user explicitly chooses whether to merge or cherry-pick work.
 
-## Phase 2 — Endersteel
-- [x] Add an Endersteel marker to equipped diamond armor pieces.
-- [x] Add Voidbound as a full-set bonus that returns players to the Overworld spawn on void damage.
-- [x] Add CI regression tests for Endersteel slot mapping and Voidbound event flow.
-- [ ] Test armor marker persistence and full-set detection in-game.
-- [ ] Verify void-damage event timing and cross-dimension teleport behavior in a disposable world.
-- [ ] Design a future custom-item/stat implementation if the project later permits resource and behavior assets.
+## Previous work
 
-## Phase 3 — Guardian companions
-- [x] Add a player command to summon and dismiss an owner-bound vanilla wolf.
-- [x] Use the vanilla tameable component so the companion recognizes its summoner.
-- [ ] Test owner persistence, following, and defensive behavior in multiplayer.
-- [ ] Evaluate whether a future custom-entity approach is warranted for proactive player-targeting behavior.
-
-## Phase 4 — Off-hand validation
-- [x] Add off-hand equipment reads using the stable Script API.
-- [ ] Verify shield and nautilus-shell compatibility on Bedrock 1.26.63.1.
-- [ ] Confirm Defender does not interfere with vanilla shield blocking.
-- [ ] Confirm Water Affinity stops refreshing after removing the shell.
-- [ ] Preserve vanilla totem and map behavior.
-
-## Phase 5 — Additional gameplay
-- [ ] Add selected rare/legendary enchantments after the utility set is stable.
-- [ ] Add configuration and compatibility documentation.
-
-## Phase 6 — Release
-- [ ] Test on a disposable world using [the verification guide](docs/TESTING.md).
-- [ ] Test multiplayer behavior and performance.
-- [x] Add repeatable `.mcpack` packaging.
-- [ ] Promote a disposable-world-verified build to a release-ready `.mcpack`.
-- [ ] Deploy to The Cat Server only after a verified backup.
+The existing `development` branch contains the utility enchantment, Endersteel/Voidbound, and guardian companion prototypes. Those remain separate from this IMLCP milestone.

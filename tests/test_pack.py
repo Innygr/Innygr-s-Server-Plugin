@@ -22,6 +22,11 @@ class BehaviorPackContractTests(unittest.TestCase):
         manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["header"]["version"], expected)
         self.assertEqual(manifest["modules"][0]["version"], expected)
+        resource_manifest = json.loads(
+            (ROOT / "resource_pack" / "manifest.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(resource_manifest["header"]["version"], expected)
+        self.assertEqual(resource_manifest["modules"][0]["version"], expected)
 
     def test_manifest_uses_server_script_module(self):
         manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
@@ -34,6 +39,16 @@ class BehaviorPackContractTests(unittest.TestCase):
         self.assertEqual(manifest["dependencies"][0]["version"], "2.10.0")
         self.assertIn(
             {"module_name": "@minecraft/server-ui", "version": "2.0.0"},
+            manifest["dependencies"],
+        )
+        resource_manifest = json.loads(
+            (ROOT / "resource_pack" / "manifest.json").read_text(encoding="utf-8")
+        )
+        self.assertIn(
+            {
+                "uuid": resource_manifest["header"]["uuid"],
+                "version": resource_manifest["header"]["version"],
+            },
             manifest["dependencies"],
         )
 
@@ -49,9 +64,37 @@ class BehaviorPackContractTests(unittest.TestCase):
         self.assertIn("new ActionFormData()", SCRIPT)
         self.assertIn("getDisplayName(onlinePlayer)", SCRIPT)
 
-    def test_pack_has_no_client_resource_assets(self):
-        self.assertFalse((ROOT / "textures").exists())
-        self.assertFalse((ROOT / "resource_pack").exists())
+    def test_resource_pack_and_custom_content_are_present(self):
+        resource_manifest = json.loads(
+            (ROOT / "resource_pack" / "manifest.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(resource_manifest["modules"][0]["type"], "resources")
+        block = json.loads(
+            (ROOT / "blocks" / "imlcp_terminal.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(block["minecraft:block"]["description"]["identifier"], "imlcp:terminal")
+        self.assertTrue(block["minecraft:block"]["components"]["minecraft:block_entity"]["dynamic_properties"])
+        self.assertIn("imlcp:terminal_interaction", block["minecraft:block"]["components"])
+        entity = json.loads(
+            (ROOT / "entities" / "template_mob.json").read_text(encoding="utf-8")
+        )
+        client_entity = json.loads(
+            (ROOT / "resource_pack" / "entity" / "template_mob.entity.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(entity["minecraft:entity"]["description"]["identifier"], "imlcp:template_mob")
+        self.assertEqual(
+            client_entity["minecraft:client_entity"]["description"]["identifier"],
+            "imlcp:template_mob",
+        )
+        self.assertTrue((ROOT / "loot_tables" / "blocks" / "imlcp_terminal.json").is_file())
+
+    def test_all_pack_json_files_are_valid_json(self):
+        for root in [ROOT, ROOT / "resource_pack"]:
+            for path in root.rglob("*.json"):
+                if ".git" in path.parts or "dist" in path.parts:
+                    continue
+                with self.subTest(path=path.relative_to(ROOT)):
+                    json.loads(path.read_text(encoding="utf-8"))
 
     def test_endersteel_covers_all_four_diamond_armor_slots(self):
         for piece, item_id in {
@@ -173,47 +216,67 @@ if __name__ == "__main__":
 
 
 class PackArchiveTests(unittest.TestCase):
-    def test_builder_creates_minimal_valid_mcpack(self):
+    def test_builder_creates_behavior_resource_and_addon_archives(self):
+        import hashlib
         import subprocess
         import sys
         import zipfile
         from tempfile import TemporaryDirectory
 
         with TemporaryDirectory() as temporary:
-            output = Path(temporary) / "InnygrEnchantments.mcpack"
+            output_dir = Path(temporary) / "dist"
             subprocess.run(
-                [
-                    sys.executable,
-                    str(ROOT / "tools" / "package_pack.py"),
-                    "--output",
-                    str(output),
-                ],
-                check=True,
-                capture_output=True,
-                text=True,
+                [sys.executable, str(ROOT / "tools" / "package_pack.py"),
+                 "--output-dir", str(output_dir)],
+                check=True, capture_output=True, text=True,
             )
-            with zipfile.ZipFile(output) as archive:
+            version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+            behavior = output_dir / f"Innygr-IMLCP-Behavior-{version}.mcpack"
+            resources = output_dir / f"Innygr-IMLCP-Resources-{version}.mcpack"
+            addon = output_dir / f"Innygr-IMLCP-{version}.mcaddon"
+
+            with zipfile.ZipFile(behavior) as archive:
                 self.assertEqual(
                     set(archive.namelist()),
-                    {"manifest.json", "scripts/main.js"},
-                )
-                self.assertEqual(
-                    archive.read("manifest.json"),
-                    (ROOT / "manifest.json").read_bytes(),
-                )
-                self.assertEqual(
-                    archive.read("scripts/main.js"),
-                    (ROOT / "scripts" / "main.js").read_bytes(),
+                    {
+                        "manifest.json",
+                        "scripts/main.js",
+                        "blocks/imlcp_terminal.json",
+                        "entities/template_mob.json",
+                        "loot_tables/blocks/imlcp_terminal.json",
+                    },
                 )
                 self.assertEqual(archive.testzip(), None)
 
-            checksum_path = Path(str(output) + ".sha256")
-            checksum, filename = checksum_path.read_text(encoding="utf-8").split()
-            import hashlib
-            self.assertEqual(filename, output.name)
-            self.assertEqual(checksum, hashlib.sha256(output.read_bytes()).hexdigest())
-            self.assertFalse(Path(str(output) + ".tmp").exists())
-            self.assertFalse(Path(str(checksum_path) + ".tmp").exists())
+            with zipfile.ZipFile(resources) as archive:
+                self.assertEqual(
+                    set(archive.namelist()),
+                    {
+                        "manifest.json",
+                        "entity/template_mob.entity.json",
+                        "textures/terrain_texture.json",
+                        "texts/en_US.lang",
+                    },
+                )
+                self.assertEqual(archive.testzip(), None)
+
+            with zipfile.ZipFile(addon) as archive:
+                self.assertEqual(
+                    set(archive.namelist()),
+                    {behavior.name, resources.name},
+                )
+                self.assertEqual(archive.testzip(), None)
+                for name in (behavior.name, resources.name):
+                    content = archive.read(name)
+                    self.assertGreater(len(content), 100)
+
+            for output in (behavior, resources, addon):
+                checksum_path = Path(str(output) + ".sha256")
+                checksum, filename = checksum_path.read_text(encoding="utf-8").split()
+                self.assertEqual(filename, output.name)
+                self.assertEqual(checksum, hashlib.sha256(output.read_bytes()).hexdigest())
+                self.assertFalse(Path(str(output) + ".tmp").exists())
+                self.assertFalse(Path(str(checksum_path) + ".tmp").exists())
 
     def test_builder_output_is_reproducible(self):
         import hashlib
@@ -222,24 +285,25 @@ class PackArchiveTests(unittest.TestCase):
         from tempfile import TemporaryDirectory
 
         with TemporaryDirectory() as temporary:
-            outputs = [Path(temporary) / f"build-{index}.mcpack" for index in range(2)]
+            outputs = [Path(temporary) / f"build-{index}" for index in range(2)]
             for output in outputs:
                 subprocess.run(
-                    [
-                        sys.executable,
-                        str(ROOT / "tools" / "package_pack.py"),
-                        "--output",
-                        str(output),
-                    ],
-                    check=True,
-                    capture_output=True,
-                    text=True,
+                    [sys.executable, str(ROOT / "tools" / "package_pack.py"),
+                     "--output-dir", str(output)],
+                    check=True, capture_output=True, text=True,
                 )
-            digests = [
-                hashlib.sha256(output.read_bytes()).hexdigest()
-                for output in outputs
+            version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+            names = [
+                f"Innygr-IMLCP-Behavior-{version}.mcpack",
+                f"Innygr-IMLCP-Resources-{version}.mcpack",
+                f"Innygr-IMLCP-{version}.mcaddon",
             ]
-            self.assertEqual(digests[0], digests[1])
+            for name in names:
+                digests = [
+                    hashlib.sha256((output / name).read_bytes()).hexdigest()
+                    for output in outputs
+                ]
+                self.assertEqual(digests[0], digests[1])
 
 
 class PackOutputSafetyTests(unittest.TestCase):
@@ -256,7 +320,7 @@ class PackOutputSafetyTests(unittest.TestCase):
             [
                 sys.executable,
                 str(ROOT / "tools" / "package_pack.py"),
-                "--output",
+                "--output-dir",
                 str(readme_path),
             ],
             capture_output=True,
@@ -282,7 +346,7 @@ class PackOutputSafetyTests(unittest.TestCase):
             [
                 sys.executable,
                 str(ROOT / "tools" / "package_pack.py"),
-                "--output",
+                "--output-dir",
                 str(manifest_path),
             ],
             capture_output=True,
@@ -298,7 +362,7 @@ class PackOutputSafetyTests(unittest.TestCase):
             [
                 sys.executable,
                 str(ROOT / "tools" / "package_pack.py"),
-                "--output",
+                "--output-dir",
                 str(version_path),
             ],
             capture_output=True,
@@ -314,7 +378,7 @@ class PackOutputSafetyTests(unittest.TestCase):
             [
                 sys.executable,
                 str(ROOT / "tools" / "package_pack.py"),
-                "--output",
+                "--output-dir",
                 str(script_path),
             ],
             capture_output=True,

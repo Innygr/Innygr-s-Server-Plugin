@@ -25,7 +25,9 @@ function createHarness(randomValue = 0) {
   const callbacks = { startup: null, voidbound: null, blockBreak: null, playerSpawn: null, interval: null };
   const commands = new Map();
   const enums = new Map();
+  const blockComponents = new Map();
   const scheduled = [];
+  const broadcasts = [];
   const forms = [];
   const formResponses = [];
   class ActionFormData {
@@ -61,6 +63,7 @@ function createHarness(randomValue = 0) {
       playerSpawn: { subscribe: (fn) => { callbacks.playerSpawn = fn; } },
     },
     getPlayers: () => [],
+    sendMessage: (message) => broadcasts.push(message),
     getDefaultSpawnLocation: () => defaultSpawn,
     setDefaultSpawnLocation: (location) => { defaultSpawn = location; },
     overworld,
@@ -97,11 +100,16 @@ function createHarness(randomValue = 0) {
       registerEnum: (name, values) => enums.set(name, values),
       registerCommand: (definition, callback) => commands.set(definition.name, { definition, callback }),
     },
+    blockComponentRegistry: {
+      registerCustomComponent: (name, component) => blockComponents.set(name, component),
+    },
   });
   return {
     callbacks,
     commands,
     enums,
+    blockComponents,
+    broadcasts,
     scheduled,
     forms,
     formResponses,
@@ -322,6 +330,81 @@ test("roster form handles cancellation without errors", async () => {
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(h.forms.length, 1);
   assert.match(viewer.lastMessage, /Opening the player list/);
+});
+
+
+test("registers IMLCP menu, inspection, announcement, and template-mob commands", () => {
+  const h = createHarness();
+  assert.equal(h.commands.get("imlcp:menu").definition.permissionLevel, 0);
+  assert.equal(h.commands.get("imlcp:help").definition.permissionLevel, 0);
+  assert.equal(h.commands.get("imlcp:status").definition.permissionLevel, 0);
+  assert.equal(h.commands.get("imlcp:inspect").definition.permissionLevel, 1);
+  assert.equal(h.commands.get("imlcp:announce").definition.permissionLevel, 1);
+  assert.equal(h.commands.get("imlcp:spawn_template").definition.permissionLevel, 1);
+  assert.ok(h.blockComponents.has("imlcp:terminal_interaction"));
+});
+
+test("operator announcement broadcasts plain text and rejects formatting injection", () => {
+  const h = createHarness();
+  const admin = makePlayer();
+  runCommand(h, "imlcp:announce", admin, ["Containment systems online."]);
+  assert.equal(h.broadcasts.length, 1);
+  assert.match(h.broadcasts[0], /IMLCP ANNOUNCEMENT.*Containment systems online/);
+
+  runCommand(h, "imlcp:announce", admin, ["Bad§c formatting"]);
+  assert.equal(h.broadcasts.length, 1);
+  assert.match(admin.lastMessage, /cannot contain formatting or control characters/);
+});
+
+test("terminal block component persists an independent interaction counter and opens its panel", async () => {
+  const h = createHarness();
+  const player = makePlayer();
+  const values = new Map();
+  const storage = {
+    get: (key) => values.get(key),
+    set: (key, value) => values.set(key, value),
+  };
+  const block = {
+    getComponent: (id) => id === "minecraft:dynamic_properties" ? storage : null,
+  };
+  h.formResponses.push({ canceled: true });
+  const component = h.blockComponents.get("imlcp:terminal_interaction");
+  component.onPlayerInteract({ block, player });
+  assert.equal(values.get("interaction_count"), 1);
+  assert.equal(h.scheduled.length, 1);
+  h.flushScheduled();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(h.forms.length, 1);
+  assert.match(h.forms[0].title, /Access Terminal/);
+
+  component.onPlayerInteract({ block, player });
+  assert.equal(values.get("interaction_count"), 2);
+});
+
+test("template mob command spawns only the development fixture", () => {
+  const h = createHarness();
+  const player = makePlayer();
+  let spawned;
+  player.dimension.spawnEntity = (typeId, location) => {
+    spawned = { typeId, location, nameTag: "" };
+    return spawned;
+  };
+  runCommand(h, "imlcp:spawn_template", player, []);
+  assert.equal(spawned.typeId, "imlcp:template_mob");
+  assert.equal(spawned.nameTag, "Template Mob (Development)");
+  assert.match(player.lastMessage, /non-canon template entity/);
+});
+
+test("admin inspect reports display alias separately from the authenticated gamertag", () => {
+  const h = createHarness();
+  const admin = makePlayer();
+  const target = makePlayer();
+  target.name = "RealGamertag";
+  target.setDynamicProperty("imlcp:display_alias", "UnidentifiedPerson");
+  runCommand(h, "imlcp:inspect", admin, [[target]]);
+  assert.match(admin.lastMessage, /Account gamertag: RealGamertag/);
+  assert.match(admin.lastMessage, /Displayed name: UnidentifiedPerson/);
+  assert.match(admin.lastMessage, /not an Xbox XUID/);
 });
 
 test("registers player companion command and admin utility commands", () => {
