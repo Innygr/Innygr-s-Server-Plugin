@@ -268,7 +268,7 @@ test("settings form offers reset-all and restores all feature defaults", async (
   const admin = makePlayer();
   h.world.setDynamicProperty("innygr:feature_vitality", false);
   h.world.setDynamicProperty("innygr:feature_haste", false);
-  h.setFormResponse({ canceled: false, selection: 13 });
+  h.setFormResponse({ canceled: false, selection: 14 });
 
   runCommand(h, "innygr:settings", admin, []);
   await new Promise((resolve) => setImmediate(resolve));
