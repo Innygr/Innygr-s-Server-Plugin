@@ -23,14 +23,31 @@ The roster uses the stable `ActionFormData` dialog API. It is a command-opened f
 
 ## Website and server-dashboard integration
 
-Use a narrow bridge service rather than turning the Behavior Pack into a public web server:
+Use a narrow bridge service rather than turning the Behavior Pack into a public web server.
 
-1. Bedrock remains responsible for in-world gameplay and player state.
-2. The existing `mcserverkonsole` service remains the host-side integration point for server status, logs, and authenticated administrative workflows.
-3. A website consumes a small, read-only status/presence API from that service.
-4. Any future write actions remain private, authenticated, typed, and permission-checked. Do not expose arbitrary shell execution or unauthenticated world-control endpoints.
+### Existing mcserverkonsole baseline
 
-The exact `mcserverkonsole` v0.3 routes and authentication contract must be inspected before implementation. Do not hard-code a guessed endpoint or duplicate its Docker/process management.
+The inspected `Innygr/mcserverkonsole` `main` branch currently reports application version **0.2.0**. Its current API surface is:
+
+| Route | Current purpose |
+|---|---|
+| `GET /api/health` | Authenticated service health |
+| `GET /api/metrics` | Host CPU, memory, disk, and cumulative network metrics; not game-state metrics |
+| `POST /api/bedrock/command` | Sends a Bedrock console command |
+| `GET /api/bedrock/logs?tail=100` | Retrieves recent Bedrock logs |
+| `WS /ws/bedrock/logs` | Streams Bedrock logs |
+
+The HTTP API uses a bearer token. The log WebSocket currently accepts the same token as a query parameter. The dashboard player view obtains a player count by issuing the `list` console command and parsing its text response; there is not yet a dedicated typed player-presence endpoint.
+
+### Integration direction for v0.3+
+
+1. Keep `mcserverkonsole` as the host-side integration point for Bedrock status, logs, and authenticated administrative workflows.
+2. Add a dedicated, read-only status endpoint with a versioned JSON schema for a website. Do not make the website repeatedly issue console commands and parse human-readable output.
+3. Keep the command endpoint private to trusted operators. It can execute Bedrock commands and must never be exposed to anonymous website visitors.
+4. Use a distinct read-only credential or server-side proxy for website status. Never embed the full `MC_CONSOLE_TOKEN` in public website JavaScript or client storage.
+5. Keep private logs, host metrics, player identifiers, and any future positional data out of public status responses unless there is a deliberate access policy.
+
+The current 0.2.0 code is a useful starting point, not the finished website integration contract. The v0.3 routes and authentication changes must be inspected when that version is available before the plugin or website depends on them. Do not guess endpoints or duplicate its Docker/process management.
 
 ### Script API networking status
 
