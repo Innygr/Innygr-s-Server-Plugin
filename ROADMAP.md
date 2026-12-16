@@ -1,6 +1,6 @@
 # Roadmap
 
-## Current candidate: v0.2.0.4 (IMLCP branch)
+## Current candidate: v0.2.0.5 (IMLCP branch)
 
 ### IMLCP services
 - [x] Add persistent overhead display aliases and reset support.
@@ -12,6 +12,9 @@
 - [x] Add player evidence ledger UI to the main menu and terminal.
 - [x] Add operator-defined timed broadcast sequences with run, stop, clear, and delete controls.
 - [x] Bound record count, text lengths, sequence steps, delays, and total scheduled runtime.
+- [x] Link individual terminal blocks to operator-defined evidence records.
+- [x] Automatically grant and open linked records on first terminal interaction, without duplicate unlocks.
+- [x] Add operator-only terminal link/unlink commands using a bounded view-direction raycast.
 - [ ] Implement safe custom chat alias presentation where supported.
 - [ ] Find a supported, reliable approach to suppress vanilla join/leave messages.
 - [ ] Replace the command-opened form with a resource-pack UI closer to Java TAB.

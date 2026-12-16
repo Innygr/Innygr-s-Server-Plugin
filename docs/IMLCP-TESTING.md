@@ -20,14 +20,14 @@ Example layout inside the BDS data directory:
 
 ```text
 behavior_packs/
-  IMLCP-Behavior-v0.2.0.4/
+  IMLCP-Behavior-v0.2.0.5/
     manifest.json
     scripts/main.js
     blocks/
     entities/
     loot_tables/
 resource_packs/
-  IMLCP-Resources-v0.2.0.4/
+  IMLCP-Resources-v0.2.0.5/
     manifest.json
     entity/
     textures/
@@ -111,7 +111,18 @@ As a player, open `/imlcp:records` or select Evidence Ledger in the menu/termina
 
 Confirm it disappears from that player's ledger. Update the record with the same ID and verify previously unlocked players continue to have access until it is explicitly revoked. Test invalid IDs, formatting codes, empty text, and the maximum text length. Definitions are world-persisted; unlock IDs are stored per player.
 
-## 6. Test timed broadcast sequences
+## 6. Test terminal clue discovery
+
+Define a record, then look directly at a placed terminal and bind it:
+
+```text
+/imlcp:record_define relay-note "Recovered note" "First line. Second line."
+/imlcp:terminal_link relay-note
+```
+
+Use the terminal as a regular player. Confirm the record is added to that player's Evidence Ledger and opens immediately. Interact a second time and confirm it reopens without duplicating the unlock. Place a second terminal and confirm it remains unlinked until configured separately. Use `/imlcp:terminal_unlink` while looking at the first terminal and confirm the standard terminal panel returns. Test targeting a non-terminal block, an unknown record ID, and a player ledger containing 24 stored record IDs.
+
+## 7. Test timed broadcast sequences
 
 As an operator:
 
@@ -125,7 +136,7 @@ As an operator:
 
 Confirm the first broadcast appears after its initial delay and the next appears after its own relative delay. Start a longer sequence and stop it with `/imlcp:sequence_stop facility-status`; verify no later steps are broadcast. Test `/imlcp:sequence_clear facility-status` and `/imlcp:sequence_delete facility-status`. Confirm unsafe formatting/control characters and excess delays/steps are rejected. A running sequence is in-memory and stops when the server instance restarts; saved definitions remain.
 
-## 7. Test the terminal block
+## 8. Test the terminal block
 
 As an operator:
 
@@ -137,7 +148,7 @@ Place two terminals and interact with each. Confirm that both show the IMLCP pan
 
 The terminal uses a temporary vanilla stone texture. A visual redesign is intentionally deferred until a final block texture is approved.
 
-## 8. Test the template entity
+## 9. Test the template entity
 
 As an operator:
 
@@ -147,7 +158,7 @@ As an operator:
 
 Confirm that the passive development mob appears, wanders, looks around, and does not initiate combat. It currently reuses the vanilla pig appearance by design; it is a BP/RP pipeline fixture, not an ARG creature.
 
-## 9. Multiplayer and restart checks
+## 10. Multiplayer and restart checks
 
 - Test with at least two clients.
 - Test the roster and alias display from both clients.
@@ -157,7 +168,7 @@ Confirm that the passive development mob appears, wanders, looks around, and doe
 - Check BDS content logs for missing texture, geometry, entity, block, or script references.
 - Check that ordinary Bedrock gameplay and the existing enchantment/companion prototypes still work.
 
-## 10. Known limitations
+## 11. Known limitations
 
 - The vanilla join/leave announcement cannot currently be reliably cancelled through the implemented stable Script API path.
 - The custom roster opens via command/form and is not a native Tab-key overlay.

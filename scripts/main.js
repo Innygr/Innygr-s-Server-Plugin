@@ -24,6 +24,8 @@ const IMLCP_TELEMETRY_BLOCKS_PER_REGION = 320;
 const IMLCP_RECORD_CATALOGUE_PROPERTY = "imlcp:record_catalogue";
 const IMLCP_RECORD_IDS_PROPERTY = "imlcp:record_ids";
 const IMLCP_SEQUENCE_CATALOGUE_PROPERTY = "imlcp:broadcast_sequences";
+const IMLCP_TERMINAL_RECORD_PROPERTY = "record_id";
+const IMLCP_TERMINAL_RAYCAST_DISTANCE = 8;
 const IMLCP_MAX_RECORDS = 24;
 const IMLCP_MAX_SEQUENCE_COUNT = 12;
 const IMLCP_MAX_SEQUENCE_STEPS = 8;
@@ -553,6 +555,8 @@ function sendImlcpHelp(player) {
     "/imlcp:record_define <id> <title> <text> — define/update a record (operator)",
     "/imlcp:record_grant <players> <id> — issue a record (operator)",
     "/imlcp:record_revoke <players> <id> — withdraw a record (operator)",
+    "/imlcp:terminal_link <id> — link the targeted terminal to an evidence record (operator)",
+    "/imlcp:terminal_unlink — remove the targeted terminal evidence link (operator)",
     "/imlcp:sequence_define <id> <title> — create/update a broadcast sequence",
     "/imlcp:sequence_add <id> <delay_seconds> <message> — append a timed message",
     "/imlcp:sequence_run <id> — run a sequence (operator)",
@@ -629,6 +633,41 @@ function handleTerminalInteraction(event) {
       : 0;
     const nextCount = count + 1;
     properties.set("interaction_count", nextCount);
+
+    const linkedRecordId = properties.get(IMLCP_TERMINAL_RECORD_PROPERTY);
+    const linkedRecord = isValidImlcpRecordId(linkedRecordId)
+      ? loadImlcpRecordCatalogue().find((record) => record.id === linkedRecordId)
+      : undefined;
+    if (linkedRecord) {
+      system.run(() => {
+        try {
+          if (!player.isValid) return;
+          const unlocked = getPlayerImlcpRecordIds(player);
+          if (!unlocked.includes(linkedRecord.id)) {
+            if (unlocked.length >= IMLCP_MAX_RECORDS) {
+              player.sendMessage("§c[IMLCP] Your evidence ledger is full; this record was not issued.");
+              return;
+            }
+            player.setDynamicProperty(
+              IMLCP_RECORD_IDS_PROPERTY,
+              JSON.stringify(unlocked.concat(linkedRecord.id))
+            );
+            player.sendMessage("§5[IMLCP] §rNew evidence record retrieved: " + linkedRecord.title);
+          }
+          openImlcpEvidenceRecord(player, linkedRecord);
+        } catch {
+          try {
+            if (player.isValid) player.sendMessage("§c[IMLCP] Could not retrieve this terminal's evidence record.");
+          } catch {
+            // Ignore disconnect during evidence retrieval.
+          }
+        }
+      });
+      return;
+    }
+    if (typeof linkedRecordId === "string" && linkedRecordId.length > 0) {
+      player.sendMessage("§c[IMLCP] This terminal's linked evidence record is unavailable.");
+    }
 
     system.run(() => {
       try {
@@ -870,6 +909,72 @@ function updatePlayerEvidence(selection, recordId, grant) {
     (grant ? "Granted " : "Revoked ") + recordId + " for " + changed +
       " player(s); " + unchanged + " unchanged."
   );
+}
+
+function getTargetImlcpTerminal(player) {
+  if (typeof player.getBlockFromViewDirection !== "function") return undefined;
+  const hit = player.getBlockFromViewDirection({
+    maxDistance: IMLCP_TERMINAL_RAYCAST_DISTANCE,
+  });
+  const block = hit?.block;
+  if (!block || block.typeId !== "imlcp:terminal") return undefined;
+  const properties = block.getComponent("minecraft:dynamic_properties");
+  if (!properties) return undefined;
+  return properties;
+}
+
+function linkImlcpTerminalEvidence(player, recordId) {
+  if (!isValidImlcpRecordId(recordId)) {
+    return commandResult(CustomCommandStatus.Failure, "Record IDs must be 1-24 letters, numbers, underscores, or hyphens.");
+  }
+  const record = loadImlcpRecordCatalogue().find((item) => item.id === recordId);
+  if (!record) {
+    return commandResult(CustomCommandStatus.Failure, "Define that evidence record before linking a terminal to it.");
+  }
+
+  let properties;
+  try {
+    properties = getTargetImlcpTerminal(player);
+  } catch {
+    return commandResult(CustomCommandStatus.Failure, "Could not inspect the block you are looking at.");
+  }
+  if (!properties) {
+    return commandResult(
+      CustomCommandStatus.Failure,
+      "Look directly at an IMLCP terminal within 8 blocks, then retry."
+    );
+  }
+  try {
+    properties.set(IMLCP_TERMINAL_RECORD_PROPERTY, recordId);
+  } catch {
+    return commandResult(CustomCommandStatus.Failure, "Could not save this terminal's evidence link.");
+  }
+  return commandResult(CustomCommandStatus.Success, "Linked this terminal to evidence record " + recordId + ".");
+}
+
+function unlinkImlcpTerminalEvidence(player) {
+  let properties;
+  try {
+    properties = getTargetImlcpTerminal(player);
+  } catch {
+    return commandResult(CustomCommandStatus.Failure, "Could not inspect the block you are looking at.");
+  }
+  if (!properties) {
+    return commandResult(
+      CustomCommandStatus.Failure,
+      "Look directly at an IMLCP terminal within 8 blocks, then retry."
+    );
+  }
+  const existing = properties.get(IMLCP_TERMINAL_RECORD_PROPERTY);
+  if (typeof existing !== "string" || existing.length === 0) {
+    return commandResult(CustomCommandStatus.Success, "This terminal has no linked evidence record.");
+  }
+  try {
+    properties.set(IMLCP_TERMINAL_RECORD_PROPERTY, "");
+  } catch {
+    return commandResult(CustomCommandStatus.Failure, "Could not remove this terminal's evidence link.");
+  }
+  return commandResult(CustomCommandStatus.Success, "Removed evidence link " + existing + " from this terminal.");
 }
 
 function openImlcpEvidenceRecord(player, record) {
@@ -1734,6 +1839,41 @@ system.beforeEvents.startup.subscribe((event) => {
         return commandResult(CustomCommandStatus.Failure, "Run this command in-game as an operator.");
       }
       return queuePlayerAction(admin, () => updatePlayerEvidence(args[0], args[1], false));
+    }
+  );
+
+  registry.registerCommand(
+    {
+      name: "imlcp:terminal_link",
+      description: "Link the targeted IMLCP terminal to an evidence record.",
+      permissionLevel: CommandPermissionLevel.Admin,
+      cheatsRequired: false,
+      mandatoryParameters: [
+        { type: CustomCommandParamType.String, name: "record_id" },
+      ],
+    },
+    (origin, args) => {
+      const admin = origin.sourceEntity;
+      if (!admin || admin.typeId !== "minecraft:player") {
+        return commandResult(CustomCommandStatus.Failure, "Run this command in-game as an operator.");
+      }
+      return queuePlayerAction(admin, () => linkImlcpTerminalEvidence(admin, args[0]));
+    }
+  );
+
+  registry.registerCommand(
+    {
+      name: "imlcp:terminal_unlink",
+      description: "Remove the evidence record link from the targeted IMLCP terminal.",
+      permissionLevel: CommandPermissionLevel.Admin,
+      cheatsRequired: false,
+    },
+    (origin) => {
+      const admin = origin.sourceEntity;
+      if (!admin || admin.typeId !== "minecraft:player") {
+        return commandResult(CustomCommandStatus.Failure, "Run this command in-game as an operator.");
+      }
+      return queuePlayerAction(admin, () => unlinkImlcpTerminalEvidence(admin));
     }
   );
 

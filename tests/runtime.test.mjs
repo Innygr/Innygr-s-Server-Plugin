@@ -232,6 +232,12 @@ function makePlayer(equipment = {}) {
       getBlock: () => ({ typeId: "minecraft:stone" }),
       spawnEntity: () => { throw new Error("not used in this test"); },
     },
+    viewBlockHit: undefined,
+    lastBlockRaycastOptions: undefined,
+    getBlockFromViewDirection: (options) => {
+      player.lastBlockRaycastOptions = options;
+      return player.viewBlockHit;
+    },
     getRotation: () => ({ x: 12, y: 35 }),
     getVelocity: () => ({ x: 0.25, y: 0, z: -0.5 }),
     getComponent: (component) => component === "equippable" ? {
@@ -472,6 +478,118 @@ test("registers evidence ledger commands with player/operator permissions", () =
   assert.equal(h.commands.get("imlcp:record_define").definition.permissionLevel, 1);
   assert.equal(h.commands.get("imlcp:record_grant").definition.permissionLevel, 1);
   assert.equal(h.commands.get("imlcp:record_revoke").definition.permissionLevel, 1);
+});
+
+test("registers operator-only terminal evidence link and unlink commands", () => {
+  const h = createHarness();
+  assert.equal(h.commands.get("imlcp:terminal_link").definition.permissionLevel, 1);
+  assert.equal(h.commands.get("imlcp:terminal_unlink").definition.permissionLevel, 1);
+});
+
+test("terminal evidence links are stored on the targeted terminal block only", () => {
+  const h = createHarness();
+  const admin = makePlayer();
+  const firstValues = new Map();
+  const secondValues = new Map();
+  const makeTerminal = (values) => ({
+    typeId: "imlcp:terminal",
+    getComponent: (id) => id === "minecraft:dynamic_properties" ? {
+      get: (key) => values.get(key),
+      set: (key, value) => values.set(key, value),
+    } : null,
+  });
+  const first = makeTerminal(firstValues);
+  const second = makeTerminal(secondValues);
+
+  runCommand(h, "imlcp:record_define", admin, ["relay-note", "Recovered note", "Terminal-only clue"]);
+  admin.viewBlockHit = { block: first };
+  runCommand(h, "imlcp:terminal_link", admin, ["relay-note"]);
+  assert.equal(firstValues.get("record_id"), "relay-note");
+  assert.equal(secondValues.get("record_id"), undefined);
+  assert.equal(admin.lastBlockRaycastOptions.maxDistance, 8);
+
+  admin.viewBlockHit = { block: { typeId: "minecraft:stone" } };
+  runCommand(h, "imlcp:terminal_link", admin, ["relay-note"]);
+  assert.match(admin.lastMessage, /Look directly at an IMLCP terminal/);
+  assert.equal(secondValues.get("record_id"), undefined);
+
+  admin.viewBlockHit = { block: first };
+  runCommand(h, "imlcp:terminal_unlink", admin, []);
+  assert.equal(firstValues.get("record_id"), "");
+  assert.match(admin.lastMessage, /Removed evidence link relay-note/);
+});
+
+test("terminal refuses to link an evidence record that has not been defined", () => {
+  const h = createHarness();
+  const admin = makePlayer();
+  const values = new Map();
+  admin.viewBlockHit = {
+    block: {
+      typeId: "imlcp:terminal",
+      getComponent: () => ({
+        get: (key) => values.get(key),
+        set: (key, value) => values.set(key, value),
+      }),
+    },
+  };
+  runCommand(h, "imlcp:terminal_link", admin, ["missing-record"]);
+  assert.match(admin.lastMessage, /Define that evidence record first/);
+  assert.equal(values.get("record_id"), undefined);
+});
+
+test("using a clue terminal grants and opens its linked record only once", async () => {
+  const h = createHarness();
+  const admin = makePlayer();
+  const player = makePlayer();
+  runCommand(h, "imlcp:record_define", admin, [
+    "relay-note", "Recovered note", "The clue is stored at this terminal.",
+  ]);
+  const values = new Map([["record_id", "relay-note"]]);
+  const block = {
+    getComponent: (id) => id === "minecraft:dynamic_properties" ? {
+      get: (key) => values.get(key),
+      set: (key, value) => values.set(key, value),
+    } : null,
+  };
+  const component = h.blockComponents.get("imlcp:terminal_interaction");
+
+  component.onPlayerInteract({ block, player });
+  h.flushScheduled();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(JSON.parse(player.getDynamicProperty("imlcp:record_ids")), ["relay-note"]);
+  assert.equal(h.forms.length, 1);
+  assert.match(h.forms[0].title, /Recovered note/);
+  assert.match(h.forms[0].body, /The clue is stored at this terminal/);
+  assert.match(player.lastMessage, /New evidence record retrieved/);
+
+  component.onPlayerInteract({ block, player });
+  h.flushScheduled();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(JSON.parse(player.getDynamicProperty("imlcp:record_ids")), ["relay-note"]);
+  assert.equal(h.forms.length, 2);
+});
+
+test("terminal clue retrieval respects the player's evidence ledger limit", () => {
+  const h = createHarness();
+  const admin = makePlayer();
+  const player = makePlayer();
+  runCommand(h, "imlcp:record_define", admin, ["new-note", "New note", "New clue"]);
+  player.setDynamicProperty(
+    "imlcp:record_ids",
+    JSON.stringify(Array.from({ length: 24 }, (_, index) => "old-" + index))
+  );
+  const values = new Map([["record_id", "new-note"]]);
+  const block = {
+    getComponent: () => ({
+      get: (key) => values.get(key),
+      set: (key, value) => values.set(key, value),
+    }),
+  };
+  h.blockComponents.get("imlcp:terminal_interaction").onPlayerInteract({ block, player });
+  h.flushScheduled();
+  assert.equal(JSON.parse(player.getDynamicProperty("imlcp:record_ids")).length, 24);
+  assert.match(player.lastMessage, /evidence ledger is full/);
+  assert.equal(h.forms.length, 0);
 });
 
 test("evidence records can be defined, granted, viewed, updated, and revoked", async () => {

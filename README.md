@@ -2,7 +2,7 @@
 
 A Minecraft **Bedrock Dedicated Server** add-on project containing gameplay utilities, server-side scripting, and the separate **IMLCP** ARG systems branch.
 
-**Current IMLCP candidate:** `v0.2.0.4`. This candidate is isolated on the `IMLCP` branch and is not merged into `development`.
+**Current IMLCP candidate:** `v0.2.0.5`. This candidate is isolated on the `IMLCP` branch and is not merged into `development`.
 
 > **Testing status:** Automated checks are required before packaging. Disposable-world and Windows/iOS multiplayer verification are still outstanding. Do not install an unverified candidate on the live world.
 
@@ -44,6 +44,8 @@ Operator commands:
 /imlcp:unnick <players>
 /imlcp:inspect <players>
 /imlcp:announce <message>
+/imlcp:terminal_link <record_id>
+/imlcp:terminal_unlink
 /imlcp:spawn_template
 ```
 
@@ -66,6 +68,22 @@ Example operator workflow:
 /imlcp:record_define relay-note "Recovered note" "First line. Second line."
 /imlcp:record_grant @s relay-note
 ```
+
+## Terminal clue discovery
+
+Each placed `imlcp:terminal` can be linked to one evidence record independently. As an operator, look directly at the terminal (within 8 blocks) and run:
+
+```text
+/imlcp:terminal_link relay-note
+```
+
+The record must already exist in the world catalogue. The link is stored on that terminal's block entity, not in a global terminal list. To remove the link, look at the same terminal and run:
+
+```text
+/imlcp:terminal_unlink
+```
+
+When a player interacts with a linked terminal for the first time, the linked record is added to that player's Evidence Ledger and opens immediately. Later interactions reopen the same record without issuing duplicate unlocks. Unlinked terminals keep the standard access panel. The terminal's interaction counter remains independent of the evidence link.
 
 ## Timed broadcast sequences
 

@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.2.0.5 — terminal-bound evidence discovery
+
+### Added
+- Add operator-only `/imlcp:terminal_link <record_id>` and `/imlcp:terminal_unlink` commands.
+- Bind an evidence record to the individual terminal block the operator is looking at, using an 8-block raycast.
+- Automatically issue and open a linked record when a player first interacts with that terminal.
+- Reopen an already-unlocked linked record on later interactions without duplicating its player unlock.
+- Preserve the existing terminal interaction counter and standard panel behavior for unlinked terminals.
+
+### Validation
+- Add runtime tests for terminal targeting, per-block storage, unlinking, first-time discovery, repeat access, and ledger limits.
+- Add static pack-contract assertions for the new command and raycast integration.
+- Disposable-world and Windows/iOS multiplayer checks remain required before deployment.
+
 ## v0.2.0.4 — runtime assertion alignment
 
 ### Fixed
