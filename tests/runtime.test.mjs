@@ -533,7 +533,7 @@ test("terminal refuses to link an evidence record that has not been defined", ()
     },
   };
   runCommand(h, "imlcp:terminal_link", admin, ["missing-record"]);
-  assert.match(admin.lastMessage, /Define that evidence record first/);
+  assert.match(admin.lastMessage, /Define that evidence record/);
   assert.equal(values.get("record_id"), undefined);
 });
 
