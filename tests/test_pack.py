@@ -45,6 +45,18 @@ class BehaviorPackContractTests(unittest.TestCase):
         self.assertIn("catch {\n    // ActionFormData.show can throw before returning its Promise.", SCRIPT)
         self.assertIn("responsePromise.then((response)", SCRIPT)
 
+    def test_world_feature_settings_are_registered_and_persisted(self):
+        self.assertIn('name: "innygr:settings"', SCRIPT)
+        self.assertIn('name: "innygr:feature"', SCRIPT)
+        self.assertIn('name: "innygr:status"', SCRIPT)
+        self.assertIn('name: "innygr:help"', SCRIPT)
+        self.assertIn("world.setDynamicProperty(getFeaturePropertyId(featureId)", SCRIPT)
+        self.assertIn('isFeatureEnabled("surefooted")', SCRIPT)
+        self.assertIn('isFeatureEnabled("player_roster")', SCRIPT)
+        self.assertIn('isFeatureEnabled("guardian_companions")', SCRIPT)
+        self.assertIn('isFeatureEnabled("endersteel_voidbound")', SCRIPT)
+        self.assertIn('isFeatureEnabled("prospector")', SCRIPT)
+
     def test_pack_has_no_client_resource_assets(self):
         self.assertFalse((ROOT / "textures").exists())
         self.assertFalse((ROOT / "resource_pack").exists())

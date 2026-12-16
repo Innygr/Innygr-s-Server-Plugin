@@ -15,6 +15,23 @@ const MAX_LORE_LINES = 20;
 const ROMAN_LEVELS = ["", "I", "II", "III"];
 const ROSTER_PAGE_SIZE = 20;
 
+const FEATURE_SETTINGS = [
+  { id: "vitality", label: "Vitality enchantment", group: "Enchantments" },
+  { id: "aquatic", label: "Aquatic enchantment", group: "Enchantments" },
+  { id: "prospector", label: "Prospector enchantment", group: "Enchantments" },
+  { id: "safeguard", label: "Safeguard enchantment", group: "Enchantments" },
+  { id: "springload", label: "Springload enchantment", group: "Enchantments" },
+  { id: "surefooted", label: "Surefooted enchantment", group: "Enchantments" },
+  { id: "defender", label: "Defender enchantment", group: "Enchantments" },
+  { id: "water_affinity", label: "Water Affinity enchantment", group: "Enchantments" },
+  { id: "endersteel_voidbound", label: "Endersteel / Voidbound", group: "Gameplay" },
+  { id: "guardian_companions", label: "Guardian companions", group: "Gameplay" },
+  { id: "player_roster", label: "Player roster", group: "Interface" },
+];
+const FEATURE_SETTINGS_BY_ID = new Map(
+  FEATURE_SETTINGS.map((feature) => [feature.id, feature])
+);
+
 const ENCHANTMENT_DEFINITIONS = {
   vitality: {
     displayName: "Vitality",
@@ -183,6 +200,7 @@ function notifyRosterOpenFailure(player) {
 }
 
 function openPlayerRoster(player, requestedPage = 0) {
+  if (!isFeatureEnabled("player_roster")) return false;
   let onlinePlayers;
   try {
     onlinePlayers = world.getPlayers().slice().sort((left, right) =>
@@ -250,6 +268,93 @@ function openPlayerRoster(player, requestedPage = 0) {
   }).catch(() => notifyRosterOpenFailure(player));
 
   return true;
+}
+
+
+function getFeaturePropertyId(featureId) {
+  return `innygr:feature_${featureId}`;
+}
+
+function isFeatureEnabled(featureId) {
+  if (!FEATURE_SETTINGS_BY_ID.has(featureId)) return false;
+  try {
+    const stored = world.getDynamicProperty(getFeaturePropertyId(featureId));
+    return stored === undefined ? true : stored === true;
+  } catch {
+    return true;
+  }
+}
+
+function setFeatureEnabled(featureId, enabled) {
+  if (!FEATURE_SETTINGS_BY_ID.has(featureId)) {
+    return commandResult(CustomCommandStatus.Failure, "Unknown feature setting.");
+  }
+  try {
+    world.setDynamicProperty(getFeaturePropertyId(featureId), Boolean(enabled));
+  } catch {
+    return commandResult(CustomCommandStatus.Failure, "Could not save that world setting.");
+  }
+  return commandResult(
+    CustomCommandStatus.Success,
+    `${FEATURE_SETTINGS_BY_ID.get(featureId).label} ${enabled ? "enabled" : "disabled"}.`
+  );
+}
+
+function openFeatureSettings(player) {
+  const form = new ActionFormData()
+    .title("Innygr | World Settings")
+    .body("Settings are saved per world. Select an entry to toggle it. New features default to ON.");
+
+  for (const feature of FEATURE_SETTINGS) {
+    const state = isFeatureEnabled(feature.id) ? "§a[ON]§r" : "§c[OFF]§r";
+    form.button(`${state} ${feature.label}`);
+  }
+  form.button("Close");
+
+  form.show(player).then((response) => {
+    if (!player.isValid || response.canceled || response.selection === undefined) return;
+    if (response.selection >= FEATURE_SETTINGS.length) return;
+    const selected = FEATURE_SETTINGS[response.selection];
+    const result = setFeatureEnabled(selected.id, !isFeatureEnabled(selected.id));
+    player.sendMessage(`§b[Innygr] §r${result.message}`);
+    openFeatureSettings(player);
+  }).catch(() => {
+    try {
+      if (player.isValid) {
+        player.sendMessage("§c[Innygr] Could not open world settings. Close any other form and retry.");
+      }
+    } catch {
+      // Ignore disconnect during form error reporting.
+    }
+  });
+}
+
+function getWorldStatusMessage() {
+  const online = world.getPlayers();
+  const enabled = FEATURE_SETTINGS.filter((feature) => isFeatureEnabled(feature.id)).length;
+  const disabled = FEATURE_SETTINGS
+    .filter((feature) => !isFeatureEnabled(feature.id))
+    .map((feature) => feature.label);
+  return [
+    "§b[Innygr] §rWORLD STATUS",
+    `Online players: ${online.length}`,
+    `Gameplay systems enabled: ${enabled}/${FEATURE_SETTINGS.length}`,
+    disabled.length ? `Disabled: ${disabled.join(", ")}` : "Disabled: none",
+    "Use /innygr:settings to manage world features.",
+  ].join("\\n");
+}
+
+function getCommandHelpMessage() {
+  return [
+    "§b[Innygr] §rCOMMAND REFERENCE",
+    "/innygr:roster — show online players",
+    "/innygr:companion <summon|dismiss> — manage your guardian wolf",
+    "/innygr:enchant <type> <1-3> — apply a prototype enchantment (operator)",
+    "/innygr:endersteel <head|chest|legs|feet> — upgrade worn diamond armor (operator)",
+    "/innygr:settings — open per-world feature settings (operator)",
+    "/innygr:feature <feature> <enable|disable|status> — manage a setting (operator)",
+    "/innygr:status — show world feature status",
+  ].join("\\n");
 }
 
 function getEquippable(player) {
@@ -365,6 +470,9 @@ function hasEndersteel(item) {
 }
 
 function applyEndersteel(player, pieceName) {
+  if (!isFeatureEnabled("endersteel_voidbound")) {
+    return commandResult(CustomCommandStatus.Failure, "Endersteel / Voidbound is disabled in this world.");
+  }
   const piece = ENDERSTEEL_PIECES[pieceName];
   if (!piece) {
     return commandResult(CustomCommandStatus.Failure, "Choose head, chest, legs, or feet.");
@@ -438,6 +546,7 @@ function getVoidboundDestination() {
 
 function handleSurefooted(event) {
   try {
+    if (!isFeatureEnabled("surefooted")) return;
     if (event.damageSource?.cause !== "fall") return;
 
     const player = event.hurtEntity;
@@ -459,6 +568,7 @@ function handleSurefooted(event) {
 
 function handleVoidbound(event) {
   try {
+    if (!isFeatureEnabled("endersteel_voidbound")) return;
     const player = event.hurtEntity;
     if (!player || player.typeId !== "minecraft:player") return;
     if (event.damageSource?.cause !== "void") return;
@@ -521,33 +631,33 @@ function updatePlayerEnchantments(player) {
     const boots = equippable.getEquipment(EquipmentSlot.Feet);
     const offhand = equippable.getEquipment(EquipmentSlot.Offhand);
 
-    const vitalityLevel = readEnchantmentLevel(chest, "vitality");
+    const vitalityLevel = isFeatureEnabled("vitality") ? readEnchantmentLevel(chest, "vitality") : 0;
     if (vitalityLevel > 0) {
       applyEffectIfNeeded(player, "regeneration", vitalityLevel - 1);
     }
 
-    const aquaticLevel = readEnchantmentLevel(helmet, "aquatic");
+    const aquaticLevel = isFeatureEnabled("aquatic") ? readEnchantmentLevel(helmet, "aquatic") : 0;
     if (aquaticLevel > 0) {
       applyEffectIfNeeded(player, "water_breathing", 0);
       applyEffectIfNeeded(player, "conduit_power", aquaticLevel - 1);
     }
 
-    const safeguardLevel = readEnchantmentLevel(chest, "safeguard");
+    const safeguardLevel = isFeatureEnabled("safeguard") ? readEnchantmentLevel(chest, "safeguard") : 0;
     if (safeguardLevel > 0) {
       applyEffectIfNeeded(player, "resistance", safeguardLevel - 1);
     }
 
-    const springloadLevel = readEnchantmentLevel(boots, "springload");
+    const springloadLevel = isFeatureEnabled("springload") ? readEnchantmentLevel(boots, "springload") : 0;
     if (springloadLevel > 0) {
       applyEffectIfNeeded(player, "jump_boost", springloadLevel - 1);
     }
 
-    const defenderLevel = readEnchantmentLevel(offhand, "defender");
+    const defenderLevel = isFeatureEnabled("defender") ? readEnchantmentLevel(offhand, "defender") : 0;
     if (defenderLevel > 0) {
       applyEffectIfNeeded(player, "resistance", defenderLevel - 1);
     }
 
-    const waterAffinityLevel = readEnchantmentLevel(offhand, "water_affinity");
+    const waterAffinityLevel = isFeatureEnabled("water_affinity") ? readEnchantmentLevel(offhand, "water_affinity") : 0;
     if (waterAffinityLevel > 0) {
       applyEffectIfNeeded(player, "conduit_power", waterAffinityLevel - 1);
     }
@@ -559,6 +669,7 @@ function updatePlayerEnchantments(player) {
 
 function handleProspectorBlockBreak(event) {
   try {
+    if (!isFeatureEnabled("prospector")) return;
     const tool = event.itemStackBeforeBreak;
     if (!tool || !tool.typeId.endsWith("_pickaxe")) return;
 
@@ -592,6 +703,102 @@ function handleProspectorBlockBreak(event) {
 system.beforeEvents.startup.subscribe((event) => {
   const registry = event.customCommandRegistry;
 
+
+  registry.registerCommand(
+    {
+      name: "innygr:settings",
+      description: "Open per-world Innygr feature settings.",
+      permissionLevel: CommandPermissionLevel.Admin,
+      cheatsRequired: false,
+    },
+    (origin) => {
+      const player = origin.sourceEntity;
+      if (!player || player.typeId !== "minecraft:player") {
+        return commandResult(CustomCommandStatus.Failure, "Run this command in-game as an operator.");
+      }
+      return queuePlayerAction(player, () => {
+        openFeatureSettings(player);
+        return commandResult(CustomCommandStatus.Success, "Opening world settings.");
+      });
+    }
+  );
+
+  registry.registerEnum("innygr:feature_id", [
+    "vitality", "aquatic", "prospector", "safeguard", "springload",
+    "surefooted", "defender", "water_affinity", "endersteel_voidbound",
+    "guardian_companions", "player_roster",
+  ]);
+  registry.registerEnum("innygr:feature_action", ["enable", "disable", "status"]);
+
+  registry.registerCommand(
+    {
+      name: "innygr:feature",
+      description: "Enable, disable, or inspect a world feature.",
+      permissionLevel: CommandPermissionLevel.Admin,
+      cheatsRequired: false,
+      mandatoryParameters: [
+        { type: CustomCommandParamType.Enum, name: "innygr:feature_id" },
+        { type: CustomCommandParamType.Enum, name: "innygr:feature_action" },
+      ],
+    },
+    (origin, args) => {
+      const player = origin.sourceEntity;
+      if (!player || player.typeId !== "minecraft:player") {
+        return commandResult(CustomCommandStatus.Failure, "Run this command in-game as an operator.");
+      }
+      return queuePlayerAction(player, () => {
+        const [featureId, action] = args;
+        if (action === "status") {
+          const feature = FEATURE_SETTINGS_BY_ID.get(featureId);
+          if (!feature) return commandResult(CustomCommandStatus.Failure, "Unknown feature setting.");
+          return commandResult(
+            CustomCommandStatus.Success,
+            `${feature.label}: ${isFeatureEnabled(featureId) ? "enabled" : "disabled"}.`
+          );
+        }
+        return setFeatureEnabled(featureId, action === "enable");
+      });
+    }
+  );
+
+  registry.registerCommand(
+    {
+      name: "innygr:status",
+      description: "Show current Innygr world status.",
+      permissionLevel: CommandPermissionLevel.Any,
+      cheatsRequired: false,
+    },
+    (origin) => {
+      const player = origin.sourceEntity;
+      if (!player || player.typeId !== "minecraft:player") {
+        return commandResult(CustomCommandStatus.Failure, "Run this command in-game as a player.");
+      }
+      return queuePlayerAction(player, () => {
+        player.sendMessage(getWorldStatusMessage());
+        return commandResult(CustomCommandStatus.Success, "World status displayed.");
+      });
+    }
+  );
+
+  registry.registerCommand(
+    {
+      name: "innygr:help",
+      description: "Show the Innygr command reference.",
+      permissionLevel: CommandPermissionLevel.Any,
+      cheatsRequired: false,
+    },
+    (origin) => {
+      const player = origin.sourceEntity;
+      if (!player || player.typeId !== "minecraft:player") {
+        return commandResult(CustomCommandStatus.Failure, "Run this command in-game as a player.");
+      }
+      return queuePlayerAction(player, () => {
+        player.sendMessage(getCommandHelpMessage());
+        return commandResult(CustomCommandStatus.Success, "Command reference displayed.");
+      });
+    }
+  );
+
   registry.registerEnum("innygr:companion_action", ["summon", "dismiss"]);
 
   registry.registerCommand(
@@ -617,6 +824,9 @@ system.beforeEvents.startup.subscribe((event) => {
       }
 
       return queuePlayerAction(player, () => {
+        if (args[0] === "summon" && !isFeatureEnabled("guardian_companions")) {
+          return commandResult(CustomCommandStatus.Failure, "Guardian companions are disabled in this world.");
+        }
         const ownedWolves = player.dimension
           .getEntities({ type: "minecraft:wolf" })
           .filter((entity) => {

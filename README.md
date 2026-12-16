@@ -70,7 +70,7 @@ Multiple custom enchantments can coexist on one compatible vanilla item. The scr
 
 Operators apply a prototype using `/innygr:enchant <vitality|safeguard|aquatic|springload|surefooted|defender|water_affinity|prospector> <1-3>` while wearing or holding the matching item.
 
-See [the enchantment plan](docs/ENCHANTMENTS.md), [the off-hand plan](docs/OFFHAND.md), the [integration plan](docs/INTEGRATIONS.md), the [disposable-world testing guide](docs/TESTING.md), the [dedicated-server test setup](docs/DISPOSABLE-BDS-SETUP.md), and the [roadmap](ROADMAP.md).
+See [per-world configuration](docs/CONFIGURATION.md), [the enchantment plan](docs/ENCHANTMENTS.md), [the off-hand plan](docs/OFFHAND.md), the [integration plan](docs/INTEGRATIONS.md), the [disposable-world testing guide](docs/TESTING.md), the [dedicated-server test setup](docs/DISPOSABLE-BDS-SETUP.md), and the [roadmap](ROADMAP.md).
 
 ## Repository layout
 

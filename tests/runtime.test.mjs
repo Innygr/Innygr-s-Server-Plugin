@@ -27,6 +27,7 @@ function createHarness(randomValue = 0) {
   const enums = new Map();
   const scheduled = [];
   const forms = [];
+  const worldProperties = new Map();
   let nextFormResponse = { canceled: true };
   let nextFormError = null;
   let nextFormRejection = false;
@@ -52,6 +53,12 @@ function createHarness(randomValue = 0) {
       playerBreakBlock: { subscribe: (fn) => { callbacks.blockBreak = fn; } },
     },
     getPlayers: () => [],
+    getDynamicProperty: (identifier) => worldProperties.get(identifier),
+    setDynamicProperty: (identifier, value) => {
+      assertWorldWritable("World.setDynamicProperty");
+      if (value === undefined || value === null) worldProperties.delete(identifier);
+      else worldProperties.set(identifier, value);
+    },
     getDefaultSpawnLocation: () => defaultSpawn,
     setDefaultSpawnLocation: (location) => { defaultSpawn = location; },
     overworld,
@@ -116,6 +123,7 @@ function createHarness(randomValue = 0) {
     enums,
     scheduled,
     forms,
+    worldProperties,
     setFormResponse: (response) => { nextFormResponse = response; },
     setFormError: (error) => { nextFormError = error; },
     setFormRejection: () => { nextFormRejection = true; },
@@ -195,6 +203,115 @@ function makePlayer(equipment = {}) {
   };
   return player;
 }
+
+
+test("registers world status, help, settings, and feature control commands", () => {
+  const h = createHarness();
+  assert.equal(h.commands.get("innygr:status").definition.permissionLevel, 0);
+  assert.equal(h.commands.get("innygr:help").definition.permissionLevel, 0);
+  assert.equal(h.commands.get("innygr:settings").definition.permissionLevel, 1);
+  assert.equal(h.commands.get("innygr:feature").definition.permissionLevel, 1);
+  assert.deepEqual(
+    Array.from(h.enums.get("innygr:feature_action")),
+    ["enable", "disable", "status"]
+  );
+  assert.ok(Array.from(h.enums.get("innygr:feature_id")).includes("surefooted"));
+});
+
+test("world feature flags default to enabled and persist enable/disable changes", () => {
+  const h = createHarness();
+  const admin = makePlayer();
+  assert.equal(h.world.getDynamicProperty("innygr:feature_surefooted"), undefined);
+
+  runCommand(h, "innygr:feature", admin, ["surefooted", "disable"]);
+  assert.equal(h.world.getDynamicProperty("innygr:feature_surefooted"), false);
+  assert.match(admin.lastMessage, /Surefooted enchantment disabled/);
+
+  runCommand(h, "innygr:feature", admin, ["surefooted", "status"]);
+  assert.match(admin.lastMessage, /Surefooted enchantment: disabled/);
+
+  runCommand(h, "innygr:feature", admin, ["surefooted", "enable"]);
+  assert.equal(h.world.getDynamicProperty("innygr:feature_surefooted"), true);
+});
+
+test("settings form toggles a feature and reopens with its saved state", async () => {
+  const h = createHarness();
+  const admin = makePlayer();
+  h.setFormResponse({ canceled: false, selection: 0 });
+
+  runCommand(h, "innygr:settings", admin, []);
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.equal(h.forms.length, 2);
+  assert.match(h.forms[0].buttons[0], /\[ON\].*Vitality/);
+  assert.equal(h.world.getDynamicProperty("innygr:feature_vitality"), false);
+  assert.match(h.forms[1].buttons[0], /\[OFF\].*Vitality/);
+});
+
+test("disabled enchantments cannot be newly applied or continue refreshing", () => {
+  const h = createHarness();
+  const chest = makeItem("minecraft:diamond_chestplate");
+  const player = makePlayer({ Chest: chest });
+  h.world.setDynamicProperty("innygr:feature_vitality", false);
+
+  runCommand(h, "innygr:enchant", player, ["vitality", 1]);
+  assert.match(player.lastMessage, /Vitality is disabled in this world/);
+  assert.deepEqual(chest.lore(), []);
+
+  chest.setLore(["§0[IE:vitality:2]"]);
+  player.effects.set("regeneration", { amplifier: 1, duration: 12 });
+  h.world.getPlayers = () => [player];
+  h.callbacks.interval();
+  assert.equal(player.effects.get("regeneration").duration, 12);
+});
+
+test("disabled Surefooted leaves vanilla fall damage unchanged", () => {
+  const h = createHarness();
+  const boots = makeItem("minecraft:diamond_boots", ["§0[IE:surefooted:3]"]);
+  const player = makePlayer({ Feet: boots });
+  h.world.setDynamicProperty("innygr:feature_surefooted", false);
+  const event = {
+    hurtEntity: player,
+    damageSource: { cause: "fall" },
+    damage: 20,
+  };
+  h.callbacks.voidbound(event);
+  assert.equal(event.damage, 20);
+});
+
+test("disabled Endersteel prevents new armor upgrades", () => {
+  const h = createHarness();
+  const helmet = makeItem("minecraft:diamond_helmet");
+  const player = makePlayer({ Head: helmet });
+  h.world.setDynamicProperty("innygr:feature_endersteel_voidbound", false);
+  runCommand(h, "innygr:endersteel", player, ["head"]);
+  assert.match(player.lastMessage, /Endersteel \/ Voidbound is disabled/);
+  assert.deepEqual(helmet.lore(), []);
+});
+
+test("disabled Prospector does not create bonus ore drops", () => {
+  const h = createHarness(0);
+  const tool = makeItem("minecraft:diamond_pickaxe", ["§0[IE:prospector:3]"]);
+  h.world.setDynamicProperty("innygr:feature_prospector", false);
+  const { event, drops } = makeBlockBreakEvent(tool, "minecraft:diamond_ore");
+  h.callbacks.blockBreak(event);
+  assert.equal(drops.length, 0);
+});
+
+test("disabled roster and companion settings block new usage but allow dismissal", () => {
+  const h = createHarness();
+  const player = makePlayer();
+  h.world.setDynamicProperty("innygr:feature_player_roster", false);
+  runCommand(h, "innygr:roster", player, []);
+  assert.match(player.lastMessage, /Could not open the player list/);
+  assert.equal(h.forms.length, 0);
+
+  const companion = makeCompanionPlayer("owner-1", "Tester");
+  h.world.setDynamicProperty("innygr:feature_guardian_companions", false);
+  runCommand(h, "innygr:companion", companion, ["summon"]);
+  assert.match(companion.lastMessage, /Guardian companions are disabled/);
+  assert.equal(companion.dimension.entities.length, 0);
+});
 
 test("registers player companion command and admin utility commands", () => {
   const h = createHarness();

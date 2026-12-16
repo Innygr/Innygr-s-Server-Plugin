@@ -1,5 +1,25 @@
 # Changelog
 
+## v0.1.5.8 — per-world feature settings
+
+### Added
+- Add per-world dynamic-property feature flags for all current utility enchantments, Endersteel/Voidbound, guardian companions, and the player roster.
+- Add operator-only `/innygr:settings` form for toggling world features.
+- Add operator-only `/innygr:feature <feature> <enable|disable|status>` for direct feature management.
+- Add player-accessible `/innygr:status` and `/innygr:help` commands.
+- Gate enchantment application and effect refresh, Prospector drops, Surefooted fall mitigation, Voidbound, guardian companion summons, and player roster access with their world setting.
+- Keep features enabled by default for existing worlds; stored settings remain per-world.
+- Add runtime and static regression tests for feature defaults, toggles, settings form, and disabled feature behavior.
+
+### Behavior notes
+- Disabling an enchantment stops new applications and future refreshes; an already active short-duration effect expires naturally.
+- Disabling guardian companions prevents new summons but still allows dismissing existing companions.
+- Settings are independent between worlds and do not require an additional Resource Pack or client assets.
+
+### Validation
+- CI validates syntax, runtime mocks, pack contracts, deterministic package output, and SHA-256 checksums.
+- Confirm settings persistence after a BDS restart and test form compatibility in a disposable world.
+
 ## v0.1.5.7 — testing candidate
 
 ### Validation improvements
