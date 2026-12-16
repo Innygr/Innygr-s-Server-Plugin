@@ -479,6 +479,8 @@ test("all enchantments accept levels I-III only in their intended equipment slot
     safeguard: "Safeguard",
     springload: "Springload",
     surefooted: "Surefooted",
+    swift: "Swift",
+    haste: "Haste",
     defender: "Defender",
     water_affinity: "Water Affinity",
   };
@@ -490,6 +492,8 @@ test("all enchantments accept levels I-III only in their intended equipment slot
     ["safeguard", "Chest", "minecraft:diamond_chestplate"],
     ["springload", "Feet", "minecraft:diamond_boots"],
     ["surefooted", "Feet", "minecraft:diamond_boots"],
+    ["swift", "Feet", "minecraft:diamond_boots"],
+    ["haste", "Mainhand", "minecraft:diamond_pickaxe"],
     ["defender", "Offhand", "minecraft:shield"],
     ["water_affinity", "Offhand", "minecraft:nautilus_shell"],
   ];
@@ -626,7 +630,11 @@ test("Aquatic, Springload, and Water Affinity apply their configured effects", (
   const h = createHarness();
   const player = makePlayer({
     Head: makeItem("minecraft:diamond_helmet", ["§0[IE:aquatic:3]"]),
-    Feet: makeItem("minecraft:diamond_boots", ["§0[IE:springload:2]"]),
+    Feet: makeItem("minecraft:diamond_boots", [
+      "§0[IE:springload:2]",
+      "§0[IE:swift:3]",
+    ]),
+    Mainhand: makeItem("minecraft:diamond_pickaxe", ["§0[IE:haste:2]"]),
     Offhand: makeItem("minecraft:nautilus_shell", ["§0[IE:water_affinity:1]"]),
   });
   h.world.getPlayers = () => [player];
@@ -635,6 +643,8 @@ test("Aquatic, Springload, and Water Affinity apply their configured effects", (
   assert.equal(player.effects.get("water_breathing").amplifier, 0);
   assert.equal(player.effects.get("conduit_power").amplifier, 2);
   assert.equal(player.effects.get("jump_boost").amplifier, 1);
+  assert.equal(player.effects.get("speed").amplifier, 2);
+  assert.equal(player.effects.get("haste").amplifier, 1);
 });
 
 test("effect refresh adds missing effects but preserves stronger existing effects", () => {

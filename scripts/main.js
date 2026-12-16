@@ -22,6 +22,8 @@ const FEATURE_SETTINGS = [
   { id: "safeguard", label: "Safeguard enchantment", group: "Enchantments" },
   { id: "springload", label: "Springload enchantment", group: "Enchantments" },
   { id: "surefooted", label: "Surefooted enchantment", group: "Enchantments" },
+  { id: "swift", label: "Swift enchantment", group: "Enchantments" },
+  { id: "haste", label: "Haste enchantment", group: "Enchantments" },
   { id: "defender", label: "Defender enchantment", group: "Enchantments" },
   { id: "water_affinity", label: "Water Affinity enchantment", group: "Enchantments" },
   { id: "endersteel_voidbound", label: "Endersteel / Voidbound", group: "Gameplay" },
@@ -74,6 +76,20 @@ const ENCHANTMENT_DEFINITIONS = {
     slot: EquipmentSlot.Feet,
     accepts: (typeId) => typeId.endsWith("_boots"),
     slotName: "boots",
+    maxLevel: 3,
+  },
+  swift: {
+    displayName: "Swift",
+    slot: EquipmentSlot.Feet,
+    accepts: (typeId) => typeId.endsWith("_boots"),
+    slotName: "boots",
+    maxLevel: 3,
+  },
+  haste: {
+    displayName: "Haste",
+    slot: EquipmentSlot.Mainhand,
+    accepts: (typeId) => typeId.endsWith("_pickaxe"),
+    slotName: "a pickaxe in your main hand",
     maxLevel: 3,
   },
   defender: {
@@ -637,6 +653,7 @@ function updatePlayerEnchantments(player) {
     const helmet = equippable.getEquipment(EquipmentSlot.Head);
     const boots = equippable.getEquipment(EquipmentSlot.Feet);
     const offhand = equippable.getEquipment(EquipmentSlot.Offhand);
+    const mainhand = equippable.getEquipment(EquipmentSlot.Mainhand);
 
     const vitalityLevel = isFeatureEnabled("vitality") ? readEnchantmentLevel(chest, "vitality") : 0;
     if (vitalityLevel > 0) {
@@ -657,6 +674,16 @@ function updatePlayerEnchantments(player) {
     const springloadLevel = isFeatureEnabled("springload") ? readEnchantmentLevel(boots, "springload") : 0;
     if (springloadLevel > 0) {
       applyEffectIfNeeded(player, "jump_boost", springloadLevel - 1);
+    }
+
+    const swiftLevel = isFeatureEnabled("swift") ? readEnchantmentLevel(boots, "swift") : 0;
+    if (swiftLevel > 0) {
+      applyEffectIfNeeded(player, "speed", swiftLevel - 1);
+    }
+
+    const hasteLevel = isFeatureEnabled("haste") ? readEnchantmentLevel(mainhand, "haste") : 0;
+    if (hasteLevel > 0) {
+      applyEffectIfNeeded(player, "haste", hasteLevel - 1);
     }
 
     const defenderLevel = isFeatureEnabled("defender") ? readEnchantmentLevel(offhand, "defender") : 0;
@@ -732,7 +759,7 @@ system.beforeEvents.startup.subscribe((event) => {
 
   registry.registerEnum("innygr:feature_id", [
     "vitality", "aquatic", "prospector", "safeguard", "springload",
-    "surefooted", "defender", "water_affinity", "endersteel_voidbound",
+    "surefooted", "swift", "haste", "defender", "water_affinity", "endersteel_voidbound",
     "guardian_companions", "player_roster",
   ]);
   registry.registerEnum("innygr:feature_action", ["enable", "disable", "status"]);
@@ -965,6 +992,8 @@ system.beforeEvents.startup.subscribe((event) => {
     "safeguard",
     "springload",
     "surefooted",
+    "swift",
+    "haste",
     "defender",
     "water_affinity",
   ]);

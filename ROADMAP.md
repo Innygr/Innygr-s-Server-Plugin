@@ -1,6 +1,6 @@
 # Roadmap
 
-## Current candidate: v0.1.5.8
+## Current candidate: v0.1.5.9
 
 - [x] Establish four-part project versioning and version-named commit convention.
 - [x] Generate versioned `.mcpack` output with SHA-256 sidecar and repository-wide output-path protection.
@@ -23,7 +23,13 @@
 - [x] Add player-accessible world status and command-help commands.
 - [x] Gate enchantment application/effects, Prospector, Surefooted, Voidbound, companion summons, and roster access through feature settings.
 - [x] Add mocked runtime and pack-contract coverage for default states, persistence, settings-form toggles, and disabled feature behavior.
+- [x] Add Swift I–III to boots, applying Speed through the existing server-side effect refresh system.
+- [x] Add Haste I–III to main-hand pickaxes, applying Haste through the existing server-side effect refresh system.
+- [x] Integrate Swift and Haste with per-world feature toggles and the operator enchantment command.
+- [x] Add runtime test coverage for every level, intended equipment slot, and effect strength.
 - [ ] Test feature settings persistence after BDS restart and across multiple worlds.
+- [ ] Balance Swift and Haste effects in a disposable multiplayer world.
+- [ ] Verify feature toggles and both new enchantments on Windows and iOS clients.
 
 - [ ] Verify form error behavior on Windows and iOS clients in a disposable world.
 - [ ] Verify Surefooted balance and event behavior in a disposable world.

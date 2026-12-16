@@ -1,16 +1,16 @@
-# v0.1.5.7 disposable-world test guide
+# v0.1.5.9 disposable-world test guide
 
-This guide is for the **v0.1.5.7 testing candidate**. It is not a live-server deployment guide. **Do not install this pack into The Cat Server's live world during testing.**
+This guide is for the **v0.1.5.9 testing candidate**. It is not a live-server deployment guide. **Do not install this pack into The Cat Server's live world during testing.**
 
 ## 1. Identify the exact candidate
 
-The repository's `VERSION` file must read `v0.1.5.7`. Use the GitHub Actions artifact named `InnygrEnchantments-v0.1.5.7` from the successful workflow run for the candidate commit, or build locally:
+The repository's `VERSION` file must read `v0.1.5.9`. Use the GitHub Actions artifact named `InnygrEnchantments-v0.1.5.9` from the successful workflow run for the candidate commit, or build locally:
 
 ```bash
 cat VERSION
 python3 tools/package_pack.py
 cd dist
-sha256sum -c InnygrEnchantments-v0.1.5.7.mcpack.sha256
+sha256sum -c InnygrEnchantments-v0.1.5.9.mcpack.sha256
 ```
 
 Record the full commit SHA and package SHA-256 in [the results template](TEST-RESULTS-TEMPLATE.md). Do not mix a package from one commit with a report for another. The package contains only `manifest.json` and `scripts/main.js`; the checksum is a separate sidecar.
@@ -72,6 +72,9 @@ Use fresh vanilla items and check both visible lore and actual in-game behavior.
 | ENC-10 | Shared effect | Equip Safeguard and Defender at different levels | The stronger active Resistance level is not replaced by the weaker one |
 | ENC-11 | Vanilla interactions | Test a totem and map in the off-hand without custom gear | Vanilla behavior remains intact |
 | ENC-12 | Surefooted | Test controlled fall damage with levels I, II, and III, then test fire damage with the same boots | Fall damage is reduced by 25% / 50% / 75%; non-fall damage is unchanged |
+| ENC-13 | Swift | Wear Swift I, II, and III boots in separate tests | Speed I, II, and III apply respectively |
+| ENC-14 | Haste | Hold Haste I, II, and III pickaxes in the main hand | Haste I, II, and III apply respectively |
+| ENC-15 | Swift/Haste removal | Remove the enchanted boots or pickaxe | The matching effect stops refreshing and expires naturally |
 
 ## 6. Prospector checks
 

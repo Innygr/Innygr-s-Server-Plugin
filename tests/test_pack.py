@@ -54,6 +54,8 @@ class BehaviorPackContractTests(unittest.TestCase):
         self.assertIn('isFeatureEnabled("surefooted")', SCRIPT)
         self.assertIn('isFeatureEnabled("player_roster")', SCRIPT)
         self.assertIn('isFeatureEnabled("guardian_companions")', SCRIPT)
+        self.assertIn('isFeatureEnabled("swift")', SCRIPT)
+        self.assertIn('isFeatureEnabled("haste")', SCRIPT)
         self.assertIn('isFeatureEnabled("endersteel_voidbound")', SCRIPT)
         self.assertIn('isFeatureEnabled("prospector")', SCRIPT)
 

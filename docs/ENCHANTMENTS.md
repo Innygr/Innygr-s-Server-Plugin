@@ -11,6 +11,8 @@ These are **server-managed enchantment effects** applied to vanilla items. They 
 | Aquatic I–III | Helmet | Water Breathing and level-scaled Conduit Power | Implemented |
 | Springload I–III | Boots | Jump Boost; higher levels increase strength | Implemented; needs in-game balance testing |
 | Surefooted I–III | Boots | Reduces fall damage by 25% / 50% / 75% | Implemented; needs in-game balance testing |
+| Swift I–III | Boots | Speed; higher levels increase effect strength | Implemented; needs in-game balance testing |
+| Haste I–III | Main-hand pickaxe | Haste; higher levels increase effect strength | Implemented; needs in-game balance testing |
 | Prospector I–III | Pickaxe | Chance for one bonus ore drop | Implemented; needs in-game balance testing |
 | Defender I–III | Off-hand shield | Resistance while the vanilla shield is held | Implemented; needs in-game balance testing |
 | Water Affinity I–III | Off-hand nautilus shell | Water Breathing and level-scaled Conduit Power | Implemented; needs in-game balance testing |
@@ -44,12 +46,22 @@ Operators apply a prototype to the matching item held in the main hand or worn i
 /innygr:enchant aquatic 1
 /innygr:enchant springload 2
 /innygr:enchant surefooted 2
+/innygr:enchant swift 2
+/innygr:enchant haste 2
 /innygr:enchant prospector 3
 /innygr:enchant defender 1
 /innygr:enchant water_affinity 2
 ```
 
-Vitality and Safeguard require a chestplate, Aquatic requires a helmet, Springload and Surefooted require boots, Prospector requires a pickaxe in the main hand, Defender requires a shield in the off-hand, and Water Affinity requires a nautilus shell in the off-hand.
+Vitality and Safeguard require a chestplate, Aquatic requires a helmet, Springload, Surefooted, and Swift require boots; Haste and Prospector require a pickaxe in the main hand, Defender requires a shield in the off-hand, and Water Affinity requires a nautilus shell in the off-hand.
+
+## Swift and Haste
+
+- **Swift** is applied to boots. Levels I–III apply Speed I–III while those boots are equipped.
+- **Haste** is applied to a pickaxe in the main hand. Levels I–III apply Haste I–III while that pickaxe is held.
+- Both effects use the same periodic, server-side effect refresh helper as the existing enchantments.
+- Their effect refreshes stop when the item is removed or that feature is disabled; any remaining short-duration effect expires naturally.
+- These are server-managed effects on vanilla gear, not entries in Bedrock's native enchantment registry.
 
 ## Prospector behavior
 

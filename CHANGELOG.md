@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.1.5.9 — Swift and Haste enchantments
+
+### Added
+- Add Swift I–III for boots, applying Speed with level-scaled effect strength.
+- Add Haste I–III for main-hand pickaxes, applying Haste with level-scaled effect strength.
+- Add both enchantments to the operator `/innygr:enchant` enum and their own per-world feature toggles.
+- Add runtime test cases for all three levels, intended equipment slots, and effect strengths.
+- Update the enchantment guide, disposable-world test matrix, README, and roadmap.
+
+### Validation
+- Full GitHub Actions validation is required before treating this candidate as usable.
+- In-game balance and Windows/iOS compatibility remain unverified.
+
 ## v0.1.5.8 — per-world feature settings
 
 ### Added
