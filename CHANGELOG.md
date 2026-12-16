@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.1.5.10 — configuration reset controls
+
+### Added
+- Add `reset` to `/innygr:feature` so an operator can restore an individual setting to its default.
+- Add a Reset all to defaults button to the `/innygr:settings` form.
+- Add runtime coverage for individual feature reset and resetting all current feature flags.
+- Document settings reset behavior and include Swift/Haste in the per-world feature list.
+
+### Validation
+- Full GitHub Actions validation is required for this candidate.
+- World-property persistence still requires disposable-world restart testing.
+
 ## v0.1.5.9 — Swift and Haste enchantments
 
 ### Added

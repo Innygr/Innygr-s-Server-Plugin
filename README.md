@@ -2,18 +2,18 @@
 
 A collection of gameplay additions and server-side utilities for **Minecraft Bedrock Dedicated Server**, beginning with the **InnygrEnchantments** Behavior Pack.
 
-**Current candidate:** `v0.1.5.7` (see [VERSION](VERSION)). Development commits use the version itself as the commit subject; keep each version increment to one consolidated commit.
+**Current candidate:** `v0.1.5.10` (see [VERSION](VERSION)). Development commits use the version itself as the commit subject; keep each version increment to one consolidated commit.
 
-> **Status:** **v0.1.5.7 testing candidate.** Automated checks pass; disposable-world and multiplayer verification are still outstanding. Do not use this candidate on a live world.
+> **Status:** **v0.1.5.10 testing candidate.** Automated checks pass; disposable-world and multiplayer verification are still outstanding. Do not use this candidate on a live world.
 
 ## Versioning
 
-Project versions use `vMAJOR.MINOR.PATCH.BUILD`. The first three numbers are mirrored into Bedrock's three-part manifest version; the fourth number identifies the project build and appears in the package filename. For example, `v0.1.5.7` produces manifest version `[0, 1, 5]` and `InnygrEnchantments-v0.1.5.7.mcpack`.
+Project versions use `vMAJOR.MINOR.PATCH.BUILD`. The first three numbers are mirrored into Bedrock's three-part manifest version; the fourth number identifies the project build and appears in the package filename. For example, `v0.1.5.10` produces manifest version `[0, 1, 5]` and `InnygrEnchantments-v0.1.5.10.mcpack`.
 
 The package builder also writes a companion `.sha256` file. Verify a downloaded build from its directory with:
 
 ```bash
-sha256sum -c InnygrEnchantments-v0.1.5.7.mcpack.sha256
+sha256sum -c InnygrEnchantments-v0.1.5.10.mcpack.sha256
 ```
 
 ## Non-negotiable architecture
@@ -46,6 +46,17 @@ Endersteel is the End's equipment tier, intended as the counterpart to Netherite
 ```
 
 Wearing all four matching Endersteel diamond armor pieces activates **Voidbound**: the pack cancels incoming void damage before it is applied, then returns the player to the Overworld's default spawn on the next script tick. If Bedrock supplies its automatic-height sentinel, the script resolves the terrain height first, preserves the chosen position during the dimension change, and leaves void damage uncancelled if it cannot identify a usable surface. The bonus is all-or-nothing; removing any Endersteel armor piece disables it.
+
+## Per-world feature settings
+
+Operators can enable or disable gameplay modules independently in each world:
+
+```text
+/innygr:settings
+/innygr:feature <feature> <enable|disable|status|reset>
+```
+
+Use `reset` on one feature to restore its default enabled state. The settings screen also has a **Reset all to defaults** action. Settings remain independent between worlds.
 
 ## Online player roster
 
@@ -101,7 +112,7 @@ See [per-world configuration](docs/CONFIGURATION.md), [the enchantment plan](doc
 
 ## Automated checks
 
-Build the versioned `.mcpack` locally with `python3 tools/package_pack.py`. The archive contains only the manifest and server script; the builder also writes a SHA-256 sidecar. GitHub Actions uploads both as a 14-day artifact named `InnygrEnchantments-v0.1.5.7`. The builder validates version/manifest consistency, refuses output paths that would overwrite source files, and replaces the archive atomically.
+Build the versioned `.mcpack` locally with `python3 tools/package_pack.py`. The archive contains only the manifest and server script; the builder also writes a SHA-256 sidecar. GitHub Actions uploads both as a 14-day artifact named `InnygrEnchantments-v0.1.5.10`. The builder validates version/manifest consistency, refuses output paths that would overwrite source files, and replaces the archive atomically.
 
 Run the checks locally:
 

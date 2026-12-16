@@ -48,6 +48,8 @@ class BehaviorPackContractTests(unittest.TestCase):
     def test_world_feature_settings_are_registered_and_persisted(self):
         self.assertIn('name: "innygr:settings"', SCRIPT)
         self.assertIn('name: "innygr:feature"', SCRIPT)
+        self.assertIn('["enable", "disable", "status", "reset"]', SCRIPT)
+        self.assertIn("function resetFeatureSettings()", SCRIPT)
         self.assertIn('name: "innygr:status"', SCRIPT)
         self.assertIn('name: "innygr:help"', SCRIPT)
         self.assertIn("world.setDynamicProperty(getFeaturePropertyId(featureId)", SCRIPT)

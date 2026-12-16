@@ -16,9 +16,10 @@ Change one setting directly:
 /innygr:feature prospector disable
 /innygr:feature prospector status
 /innygr:feature prospector enable
+/innygr:feature prospector reset
 ```
 
-The `/innygr:settings` and `/innygr:feature` commands require operator permissions.
+The `/innygr:settings` and `/innygr:feature` commands require operator permissions. The settings menu also includes **Reset all to defaults**.
 
 Players can view the current state with:
 
@@ -37,13 +38,15 @@ Players can view the current state with:
 | `safeguard` | Safeguard resistance refresh |
 | `springload` | Springload jump-boost refresh |
 | `surefooted` | Surefooted fall-damage reduction |
+| `swift` | Swift boots Speed effect |
+| `haste` | Haste pickaxe Haste effect |
 | `defender` | Defender shield resistance refresh |
 | `water_affinity` | Water Affinity conduit-power refresh |
 | `endersteel_voidbound` | Voidbound full-set return effect |
 | `guardian_companions` | New guardian companion summons |
 | `player_roster` | Player roster access |
 
-All settings default to enabled when the world has no stored value. Existing worlds therefore retain their current behavior after updating the pack.
+All settings default to enabled when the world has no stored value. A per-feature `reset` or the settings menu's Reset all to defaults action removes the stored value so the default applies again. Existing worlds therefore retain their current behavior after updating the pack.
 
 ## Behavior when disabling
 

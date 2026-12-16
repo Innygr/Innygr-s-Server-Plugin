@@ -316,6 +316,21 @@ function setFeatureEnabled(featureId, enabled) {
   );
 }
 
+
+function resetFeatureSettings() {
+  try {
+    for (const feature of FEATURE_SETTINGS) {
+      world.setDynamicProperty(getFeaturePropertyId(feature.id), undefined);
+    }
+  } catch {
+    return commandResult(CustomCommandStatus.Failure, "Could not reset all world settings.");
+  }
+  return commandResult(
+    CustomCommandStatus.Success,
+    "All world feature settings were reset to their default enabled state."
+  );
+}
+
 function openFeatureSettings(player) {
   const form = new ActionFormData()
     .title("Innygr | World Settings")
@@ -325,11 +340,18 @@ function openFeatureSettings(player) {
     const state = isFeatureEnabled(feature.id) ? "§a[ON]§r" : "§c[OFF]§r";
     form.button(`${state} ${feature.label}`);
   }
+  form.button("↺ Reset all to defaults");
   form.button("Close");
 
   form.show(player).then((response) => {
     if (!player.isValid || response.canceled || response.selection === undefined) return;
-    if (response.selection >= FEATURE_SETTINGS.length) return;
+    if (response.selection === FEATURE_SETTINGS.length) {
+      const result = resetFeatureSettings();
+      player.sendMessage(`§b[Innygr] §r${result.message}`);
+      openFeatureSettings(player);
+      return;
+    }
+    if (response.selection > FEATURE_SETTINGS.length) return;
     const selected = FEATURE_SETTINGS[response.selection];
     const result = setFeatureEnabled(selected.id, !isFeatureEnabled(selected.id));
     player.sendMessage(`§b[Innygr] §r${result.message}`);
@@ -762,7 +784,7 @@ system.beforeEvents.startup.subscribe((event) => {
     "surefooted", "swift", "haste", "defender", "water_affinity", "endersteel_voidbound",
     "guardian_companions", "player_roster",
   ]);
-  registry.registerEnum("innygr:feature_action", ["enable", "disable", "status"]);
+  registry.registerEnum("innygr:feature_action", ["enable", "disable", "status", "reset"]);
 
   registry.registerCommand(
     {
@@ -782,6 +804,19 @@ system.beforeEvents.startup.subscribe((event) => {
       }
       return queuePlayerAction(player, () => {
         const [featureId, action] = args;
+        if (action === "reset") {
+          const feature = FEATURE_SETTINGS_BY_ID.get(featureId);
+          if (!feature) return commandResult(CustomCommandStatus.Failure, "Unknown feature setting.");
+          try {
+            world.setDynamicProperty(getFeaturePropertyId(featureId), undefined);
+          } catch {
+            return commandResult(CustomCommandStatus.Failure, "Could not reset that world setting.");
+          }
+          return commandResult(
+            CustomCommandStatus.Success,
+            `${feature.label} reset to its default enabled state.`
+          );
+        }
         if (action === "status") {
           const feature = FEATURE_SETTINGS_BY_ID.get(featureId);
           if (!feature) return commandResult(CustomCommandStatus.Failure, "Unknown feature setting.");

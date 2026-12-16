@@ -213,7 +213,7 @@ test("registers world status, help, settings, and feature control commands", () 
   assert.equal(h.commands.get("innygr:feature").definition.permissionLevel, 1);
   assert.deepEqual(
     Array.from(h.enums.get("innygr:feature_action")),
-    ["enable", "disable", "status"]
+    ["enable", "disable", "status", "reset"]
   );
   assert.ok(Array.from(h.enums.get("innygr:feature_id")).includes("surefooted"));
 });
@@ -246,6 +246,37 @@ test("settings form toggles a feature and reopens with its saved state", async (
   assert.match(h.forms[0].buttons[0], /\[ON\].*Vitality/);
   assert.equal(h.world.getDynamicProperty("innygr:feature_vitality"), false);
   assert.match(h.forms[1].buttons[0], /\[OFF\].*Vitality/);
+});
+
+
+test("resetting one feature restores its default enabled behavior", () => {
+  const h = createHarness();
+  const admin = makePlayer();
+  runCommand(h, "innygr:feature", admin, ["swift", "disable"]);
+  assert.equal(h.world.getDynamicProperty("innygr:feature_swift"), false);
+
+  runCommand(h, "innygr:feature", admin, ["swift", "reset"]);
+  assert.equal(h.world.getDynamicProperty("innygr:feature_swift"), undefined);
+
+  runCommand(h, "innygr:feature", admin, ["swift", "status"]);
+  assert.match(admin.lastMessage, /Swift enchantment: enabled/);
+});
+
+test("settings form offers reset-all and restores all feature defaults", async () => {
+  const h = createHarness();
+  const admin = makePlayer();
+  h.world.setDynamicProperty("innygr:feature_vitality", false);
+  h.world.setDynamicProperty("innygr:feature_haste", false);
+  h.setFormResponse({ canceled: false, selection: 13 });
+
+  runCommand(h, "innygr:settings", admin, []);
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.equal(h.forms.length, 2);
+  assert.match(h.forms[0].buttons[13], /Reset all to defaults/);
+  assert.equal(h.world.getDynamicProperty("innygr:feature_vitality"), undefined);
+  assert.equal(h.world.getDynamicProperty("innygr:feature_haste"), undefined);
+  assert.match(admin.lastMessage, /All world feature settings were reset/);
 });
 
 test("disabled enchantments cannot be newly applied or continue refreshing", () => {
