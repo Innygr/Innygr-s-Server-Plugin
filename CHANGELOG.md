@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.1.5.5 — testing candidate
+
+### Added
+- Add Surefooted I–III to compatible boots through `/innygr:enchant surefooted <1-3>`.
+- Reduce only fall damage by 25%, 50%, or 75% depending on Surefooted level; all other damage causes remain unchanged.
+- Use the stable before-hurt event, avoiding per-tick polling and client assets.
+- Add runtime coverage for all three reduction levels, unmarked boots, and non-fall damage.
+- Extend the enchantment guide and disposable-world test matrix.
+
+### Validation
+- CI validates syntax, mocked Script API behavior, pack contracts, deterministic packaging, and SHA-256 checksums.
+- Actual fall-damage balance and target-runtime behavior remain subject to disposable-world testing.
+
+### Not included
+- No custom items, Resource Pack, live-world deployment, or IMLCP branch changes.
+
 ## v0.1.5.4 — testing candidate
 
 ### Added
