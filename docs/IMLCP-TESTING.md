@@ -20,14 +20,14 @@ Example layout inside the BDS data directory:
 
 ```text
 behavior_packs/
-  IMLCP-Behavior-v0.2.0.0/
+  IMLCP-Behavior-v0.2.0.2/
     manifest.json
     scripts/main.js
     blocks/
     entities/
     loot_tables/
 resource_packs/
-  IMLCP-Resources-v0.2.0.0/
+  IMLCP-Resources-v0.2.0.2/
     manifest.json
     entity/
     textures/
@@ -84,7 +84,48 @@ As an operator:
 
 Confirm that the vanilla gamertag remains unchanged in vanilla chat, the vanilla player list, vanilla join/leave messages, and server logs. The alias only changes the overhead name tag and IMLCP-controlled screens.
 
-## 4. Test the terminal block
+## 4. Test random display aliases
+
+As an operator:
+
+```text
+/imlcp:nick @a random
+```
+
+Confirm that each selected online player receives a distinct generated overhead alias. Run it again to check that generated aliases do not collide with current online names/aliases. Confirm the authenticated gamertag, vanilla chat author, native player list, join/leave notices, and server logs remain unchanged. Reset aliases with `/imlcp:unnick @a`.
+
+## 5. Test the evidence ledger
+
+As an operator, define and issue an example record:
+
+```text
+/imlcp:record_define relay-note "Recovered note" "First line. Second line."
+/imlcp:record_grant @s relay-note
+```
+
+As a player, open `/imlcp:records` or select Evidence Ledger in the menu/terminal. Confirm the record title appears, selecting it shows its ID and text, and the back button returns to the list. Then revoke it:
+
+```text
+/imlcp:record_revoke @s relay-note
+```
+
+Confirm it disappears from that player's ledger. Update the record with the same ID and verify previously unlocked players continue to have access until it is explicitly revoked. Test invalid IDs, formatting codes, empty text, and the maximum text length. Definitions are world-persisted; unlock IDs are stored per player.
+
+## 6. Test timed broadcast sequences
+
+As an operator:
+
+```text
+/imlcp:sequence_define facility-status "Facility status"
+/imlcp:sequence_add facility-status 2 "First operator-authored message."
+/imlcp:sequence_add facility-status 3 "Second operator-authored message."
+/imlcp:sequence_list
+/imlcp:sequence_run facility-status
+```
+
+Confirm the first broadcast appears after its initial delay and the next appears after its own relative delay. Start a longer sequence and stop it with `/imlcp:sequence_stop facility-status`; verify no later steps are broadcast. Test `/imlcp:sequence_clear facility-status` and `/imlcp:sequence_delete facility-status`. Confirm unsafe formatting/control characters and excess delays/steps are rejected. A running sequence is in-memory and stops when the server instance restarts; saved definitions remain.
+
+## 7. Test the terminal block
 
 As an operator:
 
@@ -96,7 +137,7 @@ Place two terminals and interact with each. Confirm that both show the IMLCP pan
 
 The terminal uses a temporary vanilla stone texture. A visual redesign is intentionally deferred until a final block texture is approved.
 
-## 5. Test the template entity
+## 8. Test the template entity
 
 As an operator:
 
@@ -106,7 +147,7 @@ As an operator:
 
 Confirm that the passive development mob appears, wanders, looks around, and does not initiate combat. It currently reuses the vanilla pig appearance by design; it is a BP/RP pipeline fixture, not an ARG creature.
 
-## 6. Multiplayer and restart checks
+## 9. Multiplayer and restart checks
 
 - Test with at least two clients.
 - Test the roster and alias display from both clients.
@@ -116,7 +157,7 @@ Confirm that the passive development mob appears, wanders, looks around, and doe
 - Check BDS content logs for missing texture, geometry, entity, block, or script references.
 - Check that ordinary Bedrock gameplay and the existing enchantment/companion prototypes still work.
 
-## 7. Known limitations
+## 10. Known limitations
 
 - The vanilla join/leave announcement cannot currently be reliably cancelled through the implemented stable Script API path.
 - The custom roster opens via command/form and is not a native Tab-key overlay.

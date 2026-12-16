@@ -2,7 +2,7 @@
 
 A Minecraft **Bedrock Dedicated Server** add-on project containing gameplay utilities, server-side scripting, and the separate **IMLCP** ARG systems branch.
 
-**Current IMLCP candidate:** `v0.2.0.1`. This candidate is isolated on the `IMLCP` branch and is not merged into `development`.
+**Current IMLCP candidate:** `v0.2.0.2`. This candidate is isolated on the `IMLCP` branch and is not merged into `development`.
 
 > **Testing status:** Automated checks are required before packaging. Disposable-world and Windows/iOS multiplayer verification are still outstanding. Do not install an unverified candidate on the live world.
 
@@ -47,9 +47,40 @@ Operator commands:
 /imlcp:spawn_template
 ```
 
-Aliases are stored on player entities and applied to overhead name tags. The IMLCP roster and interfaces display aliases where configured. This does **not** replace the authenticated Xbox gamertag in vanilla chat, the native Bedrock player list, vanilla join/leave announcements, or server logs. An alias is a presentation name, not anonymity from the server owner.
+Aliases are stored on player entities and applied to overhead name tags. Use the alias value `random` to generate a different neutral `WordPerson-123` style alias for each selected player. The IMLCP roster and interfaces display aliases where configured. This does **not** replace the authenticated Xbox gamertag in vanilla chat, the native Bedrock player list, vanilla join/leave announcements, or server logs. An alias is a presentation name, not anonymity from the server owner.
 
 The native Bedrock join/leave notices are not currently suppressed. The Script API events let us react to player connections, but a reliable supported cancellation path for the built-in notice has not been implemented.
+
+## Evidence ledger
+
+Operators can define reusable evidence records and grant or revoke them for selected online players. Each player's unlocked record IDs are stored on that player, while the shared catalogue and record text are stored as a world dynamic property. Players open their issued records with `/imlcp:records` or the Evidence Ledger option in the main menu and terminal.
+
+- Up to 24 records per world.
+- IDs use letters, numbers, underscores, and hyphens (1–24 characters).
+- Titles are limited to 48 plain-text characters; record text to 480 characters. Newlines are allowed in record text, but formatting and control codes are rejected.
+- Updating a record keeps existing unlocks for that ID; revoking the ID removes it from the selected players.
+
+Example operator workflow:
+
+```text
+/imlcp:record_define relay-note "Recovered note" "First line. Second line."
+/imlcp:record_grant @s relay-note
+```
+
+## Timed broadcast sequences
+
+Operators can build reusable plain-text announcement sequences without embedding ARG story text in the plugin. Each step is delayed relative to the previous step. A sequence supports up to 8 steps, each delay is 1–120 seconds, and total scheduled duration is capped at 300 seconds. Running sequences can be stopped; they can also be cleared or deleted.
+
+```text
+/imlcp:sequence_define facility-status "Facility status"
+/imlcp:sequence_add facility-status 2 "First operator-authored message."
+/imlcp:sequence_add facility-status 8 "Second operator-authored message."
+/imlcp:sequence_list
+/imlcp:sequence_run facility-status
+/imlcp:sequence_stop facility-status
+```
+
+Use `/imlcp:sequence_clear facility-status` to remove its steps or `/imlcp:sequence_delete facility-status` to delete the sequence. Catalogue definitions persist with the world. Scheduled callbacks are in-memory, so an instance restart stops any sequence that was running.
 
 ## Spectator telemetry
 
@@ -69,7 +100,7 @@ This is the data-export foundation for a future browser viewer, not yet a full 3
 
 `imlcp:terminal` is a custom block with a script-backed interaction component and per-block dynamic properties. Each placed terminal keeps its own interaction counter. Interacting opens an IMLCP panel with roster, identity, and status actions.
 
-The terminal currently uses the vanilla stone texture as a placeholder. It is a development fixture, not a finished visual design.
+The terminal currently uses the vanilla stone texture as a placeholder. It is a development fixture, not a finished visual design. Its panel now includes the Evidence Ledger.
 
 ### Template mob
 

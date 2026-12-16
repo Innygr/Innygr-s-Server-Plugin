@@ -69,6 +69,27 @@ class BehaviorPackContractTests(unittest.TestCase):
         self.assertIn("new ActionFormData()", SCRIPT)
         self.assertIn("getDisplayName(onlinePlayer)", SCRIPT)
 
+
+    def test_arg_evidence_ledger_and_broadcast_sequence_tools_are_registered(self):
+        self.assertIn('const IMLCP_RECORD_CATALOGUE_PROPERTY = "imlcp:record_catalogue"', SCRIPT)
+        self.assertIn('const IMLCP_RECORD_IDS_PROPERTY = "imlcp:record_ids"', SCRIPT)
+        self.assertIn('const IMLCP_SEQUENCE_CATALOGUE_PROPERTY = "imlcp:broadcast_sequences"', SCRIPT)
+        self.assertIn("function generateRandomIdentityAlias(usedNames)", SCRIPT)
+        self.assertIn('name: "imlcp:record_define"', SCRIPT)
+        self.assertIn('name: "imlcp:record_grant"', SCRIPT)
+        self.assertIn('name: "imlcp:record_revoke"', SCRIPT)
+        self.assertIn('name: "imlcp:records"', SCRIPT)
+        self.assertIn('name: "imlcp:sequence_define"', SCRIPT)
+        self.assertIn('name: "imlcp:sequence_add"', SCRIPT)
+        self.assertIn('name: "imlcp:sequence_run"', SCRIPT)
+        self.assertIn('name: "imlcp:sequence_stop"', SCRIPT)
+        self.assertIn('name: "imlcp:sequence_clear"', SCRIPT)
+        self.assertIn('name: "imlcp:sequence_delete"', SCRIPT)
+        self.assertIn('name: "imlcp:sequence_list"', SCRIPT)
+        self.assertIn("system.runTimeout(", SCRIPT)
+        self.assertIn("system.clearRun(", SCRIPT)
+        self.assertIn("function openImlcpEvidenceLedger(player)", SCRIPT)
+
     def test_resource_pack_and_custom_content_are_present(self):
         resource_manifest = json.loads(
             (ROOT / "resource_pack" / "manifest.json").read_text(encoding="utf-8")

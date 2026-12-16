@@ -1,12 +1,17 @@
 # Roadmap
 
-## Current candidate: v0.2.0.1 (IMLCP branch)
+## Current candidate: v0.2.0.2 (IMLCP branch)
 
 ### IMLCP services
 - [x] Add persistent overhead display aliases and reset support.
 - [x] Add alias-aware player roster.
 - [x] Add a main menu, help, and service status commands.
 - [x] Add operator identity inspection and plain-text announcements.
+- [x] Add per-player random display aliases with distinct generated identities for selected players.
+- [x] Add a world-wide evidence catalogue and per-player record unlock/revoke system.
+- [x] Add player evidence ledger UI to the main menu and terminal.
+- [x] Add operator-defined timed broadcast sequences with run, stop, clear, and delete controls.
+- [x] Bound record count, text lengths, sequence steps, delays, and total scheduled runtime.
 - [ ] Implement safe custom chat alias presentation where supported.
 - [ ] Find a supported, reliable approach to suppress vanilla join/leave messages.
 - [ ] Replace the command-opened form with a resource-pack UI closer to Java TAB.

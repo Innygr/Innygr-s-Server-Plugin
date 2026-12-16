@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.2.0.2 — Evidence ledger and broadcast sequence tools
+
+### Added
+- Add a neutral random alias mode that assigns unique `WordPerson-123`-style display names to selected online players.
+- Add a world-persisted evidence catalogue with operator record definition/update and per-player grant/revoke commands.
+- Add the player Evidence Ledger form and link it from the IMLCP main menu and terminal.
+- Add operator-defined timed broadcast sequences with cumulative delays, run/stop/list/clear/delete commands, and cancellation handles.
+- Bound record count and content lengths, sequence count and step count, individual delays, and total runtime.
+- Add mocked runtime and static regression tests for the new identity, evidence, and sequence systems.
+
+### Validation
+- Automated checks cover validation, dynamic-property persistence, player record assignment, UI flow, sequence timing/cancellation, and package contracts.
+- Windows/iOS and disposable-world verification remain separate gates; no live-world install is included.
+
 ## v0.2.0.1 — Spectator telemetry export
 
 ### Added

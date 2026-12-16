@@ -28,6 +28,8 @@ function createHarness(randomValue = 0) {
   const blockComponents = new Map();
   const worldProperties = new Map();
   const scheduled = [];
+  const timeouts = [];
+  let nextTimeoutId = 1;
   const broadcasts = [];
   const telemetryLines = [];
   class BlockVolume {
@@ -84,6 +86,15 @@ function createHarness(randomValue = 0) {
     beforeEvents: { startup: { subscribe: (fn) => { callbacks.startup = fn; } } },
     currentTick: 1234,
     run: (fn) => scheduled.push(fn),
+    runTimeout: (fn, ticks = 0) => {
+      const id = nextTimeoutId++;
+      timeouts.push({ id, fn, ticks, cancelled: false });
+      return id;
+    },
+    clearRun: (id) => {
+      const timeout = timeouts.find((item) => item.id === id);
+      if (timeout) timeout.cancelled = true;
+    },
     runInterval: (fn) => {
       if (!callbacks.interval) callbacks.interval = fn;
       else callbacks.telemetryInterval = fn;
@@ -130,7 +141,8 @@ function createHarness(randomValue = 0) {
     telemetryLines,
     worldProperties,
     scheduled,
-    forms,
+    timeouts,
+    fireTimeout: (id) => {\n      const item = timeouts.find((entry) => entry.id === id);\n      if (!item || item.cancelled) return false;\n      item.cancelled = true;\n      item.fn();\n      return true;\n    },\n    forms,
     formResponses,
     EquipmentSlot,
     world,
@@ -368,10 +380,171 @@ test("registers IMLCP menu, inspection, announcement, and template-mob commands"
   assert.equal(h.commands.get("imlcp:status").definition.permissionLevel, 0);
   assert.equal(h.commands.get("imlcp:inspect").definition.permissionLevel, 1);
   assert.equal(h.commands.get("imlcp:announce").definition.permissionLevel, 1);
+  assert.equal(h.commands.get("imlcp:records").definition.permissionLevel, 0);
+  assert.equal(h.commands.get("imlcp:sequence_run").definition.permissionLevel, 1);
   assert.equal(h.commands.get("imlcp:spawn_template").definition.permissionLevel, 1);
   assert.ok(h.blockComponents.has("imlcp:terminal_interaction"));
 });
 
+
+
+
+test("random nickname mode assigns unique generated identities per selected player", () => {
+  const h = createHarness(0);
+  const admin = makePlayer();
+  const first = makePlayer();
+  const second = makePlayer();
+  first.name = "FirstAccount";
+  second.name = "SecondAccount";
+  h.world.getPlayers = () => [admin, first, second];
+
+  runCommand(h, "imlcp:nick", admin, [[first, second], "random"]);
+
+  const firstAlias = first.getDynamicProperty("imlcp:display_alias");
+  const secondAlias = second.getDynamicProperty("imlcp:display_alias");
+  assert.match(firstAlias, /^[A-Za-z]+Person-\d{3}$/);
+  assert.match(secondAlias, /^[A-Za-z]+Person-\d{3}$/);
+  assert.notEqual(firstAlias, secondAlias);
+  assert.equal(first.name, "FirstAccount");
+  assert.equal(second.name, "SecondAccount");
+  assert.equal(first.nameTag, firstAlias);
+  assert.equal(second.nameTag, secondAlias);
+  assert.match(admin.lastMessage, /Generated unique displayed identities/);
+});
+
+test("registers evidence ledger commands with player/operator permissions", () => {
+  const h = createHarness();
+  assert.equal(h.commands.get("imlcp:records").definition.permissionLevel, 0);
+  assert.equal(h.commands.get("imlcp:record_define").definition.permissionLevel, 1);
+  assert.equal(h.commands.get("imlcp:record_grant").definition.permissionLevel, 1);
+  assert.equal(h.commands.get("imlcp:record_revoke").definition.permissionLevel, 1);
+});
+
+test("evidence records can be defined, granted, viewed, updated, and revoked", async () => {
+  const h = createHarness();
+  const admin = makePlayer();
+  const player = makePlayer();
+  runCommand(h, "imlcp:record_define", admin, ["relay-note", "Recovered note", "Line one\nLine two"]);
+  assert.match(admin.lastMessage, /Defined evidence record relay-note/);
+
+  runCommand(h, "imlcp:record_grant", admin, [[player], "relay-note"]);
+  assert.deepEqual(
+    JSON.parse(player.getDynamicProperty("imlcp:record_ids")),
+    ["relay-note"]
+  );
+  h.formResponses.push({ canceled: false, selection: 0 });
+  h.formResponses.push({ canceled: true });
+  runCommand(h, "imlcp:records", player, []);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(h.forms.length, 2);
+  assert.match(h.forms[0].title, /Evidence Ledger/);
+  assert.ok(h.forms[0].buttons[0].includes("Recovered note"));
+  assert.match(h.forms[1].body, /Line one\nLine two/);
+
+  runCommand(h, "imlcp:record_define", admin, ["relay-note", "Updated note", "Replacement content"]);
+  assert.match(admin.lastMessage, /Updated evidence record relay-note/);
+  runCommand(h, "imlcp:record_revoke", admin, [[player], "relay-note"]);
+  assert.deepEqual(JSON.parse(player.getDynamicProperty("imlcp:record_ids")), []);
+});
+
+test("evidence record validation rejects unsafe IDs, formatting codes, and oversized entries", () => {
+  for (const [id, title, text] of [
+    ["bad id", "Title", "Body"],
+    ["record", "Bad§cTitle", "Body"],
+    ["record", "Title", "Bad§cBody"],
+    ["record", "Title", "X".repeat(481)],
+  ]) {
+    const h = createHarness();
+    const admin = makePlayer();
+    runCommand(h, "imlcp:record_define", admin, [id, title, text]);
+    assert.match(admin.lastMessage, /Record IDs|Record titles|Record text/);
+    assert.equal(h.world.getDynamicProperty("imlcp:record_catalogue"), undefined);
+  }
+});
+
+test("evidence ledger filters stale unlock IDs and displays an empty state", () => {
+  const h = createHarness();
+  const player = makePlayer();
+  player.setDynamicProperty("imlcp:record_ids", JSON.stringify(["missing-record"]));
+  runCommand(h, "imlcp:records", player, []);
+  assert.match(player.lastMessage, /No evidence records/);
+  assert.equal(h.forms.length, 0);
+});
+
+test("registers operator-only broadcast sequence commands", () => {
+  const h = createHarness();
+  for (const name of [
+    "imlcp:sequence_define", "imlcp:sequence_add", "imlcp:sequence_run",
+    "imlcp:sequence_stop", "imlcp:sequence_clear", "imlcp:sequence_delete",
+    "imlcp:sequence_list",
+  ]) {
+    assert.equal(h.commands.get(name).definition.permissionLevel, 1, name);
+  }
+});
+
+test("broadcast sequences schedule messages at cumulative delays and clean up", () => {
+  const h = createHarness();
+  const admin = makePlayer();
+  runCommand(h, "imlcp:sequence_define", admin, ["arrival", "Arrival sequence"]);
+  runCommand(h, "imlcp:sequence_add", admin, ["arrival", 2, "First plain-text message."]);
+  runCommand(h, "imlcp:sequence_add", admin, ["arrival", 3, "Second plain-text message."]);
+  runCommand(h, "imlcp:sequence_run", admin, ["arrival"]);
+
+  assert.deepEqual(h.timeouts.map((item) => item.ticks), [40, 100]);
+  assert.equal(h.broadcasts.length, 0);
+  assert.equal(h.fireTimeout(h.timeouts[0].id), true);
+  assert.match(h.broadcasts[0], /IMLCP SEQUENCE.*First plain-text message/);
+  assert.equal(h.fireTimeout(h.timeouts[1].id), true);
+  assert.match(h.broadcasts[1], /IMLCP SEQUENCE.*Second plain-text message/);
+  runCommand(h, "imlcp:sequence_run", admin, ["arrival"]);
+  assert.equal(h.broadcasts.length, 2);
+});
+
+test("broadcast sequences can be stopped and their callbacks cannot send late messages", () => {
+  const h = createHarness();
+  const admin = makePlayer();
+  runCommand(h, "imlcp:sequence_define", admin, ["hold", "Stop test"]);
+  runCommand(h, "imlcp:sequence_add", admin, ["hold", 10, "Should never appear."]);
+  runCommand(h, "imlcp:sequence_run", admin, ["hold"]);
+  const handle = h.timeouts[0].id;
+  runCommand(h, "imlcp:sequence_stop", admin, ["hold"]);
+  assert.equal(h.timeouts[0].cancelled, true);
+  assert.equal(h.fireTimeout(handle), false);
+  assert.equal(h.broadcasts.length, 0);
+});
+
+test("broadcast sequence limits and plain-text validation are enforced", () => {
+  const h = createHarness();
+  const admin = makePlayer();
+  runCommand(h, "imlcp:sequence_define", admin, ["test", "Test sequence"]);
+  runCommand(h, "imlcp:sequence_add", admin, ["test", 0, "Invalid delay"]);
+  assert.match(admin.lastMessage, /1-120 seconds/);
+  runCommand(h, "imlcp:sequence_add", admin, ["test", 1, "Injected§c text"]);
+  assert.match(admin.lastMessage, /plain-text/);
+  runCommand(h, "imlcp:sequence_add", admin, ["missing", 1, "No definition"]);
+  assert.match(admin.lastMessage, /Define that sequence first/);
+  runCommand(h, "imlcp:sequence_add", admin, ["test", 120, "Within limits"]);
+  runCommand(h, "imlcp:sequence_add", admin, ["test", 120, "Within limits"]);
+  runCommand(h, "imlcp:sequence_add", admin, ["test", 60, "Within limits"]);
+  runCommand(h, "imlcp:sequence_add", admin, ["test", 1, "Too long"]);
+  assert.match(admin.lastMessage, /cannot exceed 300 seconds/);
+});
+
+test("broadcast sequence clear and delete stop active runs", () => {
+  const h = createHarness();
+  const admin = makePlayer();
+  runCommand(h, "imlcp:sequence_define", admin, ["purge", "Cleanup"]);
+  runCommand(h, "imlcp:sequence_add", admin, ["purge", 10, "Temporary message"]);
+  runCommand(h, "imlcp:sequence_run", admin, ["purge"]);
+  runCommand(h, "imlcp:sequence_clear", admin, ["purge"]);
+  assert.equal(h.timeouts[0].cancelled, true);
+  assert.match(admin.lastMessage, /Cleared all steps/);
+  runCommand(h, "imlcp:sequence_add", admin, ["purge", 10, "Second message"]);
+  runCommand(h, "imlcp:sequence_run", admin, ["purge"]);
+  runCommand(h, "imlcp:sequence_delete", admin, ["purge"]);
+  assert.equal(h.timeouts[1].cancelled, true);
+  assert.match(admin.lastMessage, /Deleted broadcast sequence/);
+});
 
 test("telemetry command is admin-only and persists its enabled setting", () => {
   const h = createHarness();

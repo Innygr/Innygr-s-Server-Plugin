@@ -10,6 +10,10 @@ IMLCP (Intermediate Level Containment Program) is the ARG-oriented branch of the
 - Alias-aware player roster and identity self-check.
 - IMLCP menu, help, and status views.
 - Operator identity inspection and plain-text IMLCP announcements.
+- Unique random per-player display aliases for operator-selected players.
+- A world-persisted evidence catalogue with player-specific record grants and revocations.
+- Evidence Ledger UI in the main menu and terminal.
+- Operator-defined timed broadcast sequences with bounded steps, delays, and cancellation.
 - An interactive `imlcp:terminal` custom block with per-block dynamic-property interaction count.
 - An opt-in spectator telemetry feed with bounded player-motion and loaded-block snapshots.
 - A passive `imlcp:template_mob` development entity, paired with a client entity definition.
@@ -28,6 +32,16 @@ Commands:
 - `/imlcp:inspect <players>` (operator-only identity inspection).
 
 Aliases are stored on the player entity and applied to overhead name tags and IMLCP-owned interfaces. They do not change the authenticated Xbox gamertag, vanilla chat author, native player list, server logs, or built-in join/leave messages. This is a presentation alias, not anonymity from the server owner.
+
+## Evidence ledger
+
+Operators define/update entries with `/imlcp:record_define <id> <title> <text>`, then issue or revoke them with `/imlcp:record_grant <players> <id>` and `/imlcp:record_revoke <players> <id>`. Players open `/imlcp:records` or use the Evidence Ledger menu/terminal button. Catalogue definitions are world-level; unlocked IDs are player-level. The system stores only the IDs and authored text. It does not decide what any record means or introduce story canon.
+
+## Timed broadcast sequences
+
+Operators define a sequence with `/imlcp:sequence_define`, append operator-authored messages using `/imlcp:sequence_add`, and control it using `/imlcp:sequence_run`, `/imlcp:sequence_stop`, `/imlcp:sequence_clear`, and `/imlcp:sequence_delete`. `/imlcp:sequence_list` shows saved definitions. Step delays are relative to the preceding broadcast; max 8 steps, 1–120 seconds per step, and 300 seconds total. The scheduler uses the documented Script API timeout and cancellation handles. Active run state is in-memory and is cleared by a server restart; saved sequence definitions remain in world dynamic properties.
+
+Random aliases are also available by passing `random` to `/imlcp:nick`. They produce unique neutral display aliases for selected online players and remain presentation-only; authenticated gamertags and vanilla presence/chat remain unchanged.
 
 ## Presence and announcements
 
