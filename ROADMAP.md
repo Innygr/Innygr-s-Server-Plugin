@@ -1,6 +1,6 @@
 # Roadmap
 
-## Current candidate: v0.1.5.10
+## Current candidate: v0.1.5.11
 
 - [x] Establish four-part project versioning and version-named commit convention.
 - [x] Generate versioned `.mcpack` output with SHA-256 sidecar and repository-wide output-path protection.
@@ -26,6 +26,8 @@
 - [x] Add single-feature reset and a reset-all-to-defaults action to the world settings system.
 - [x] Add Swift I–III to boots, applying Speed through the existing server-side effect refresh system.
 - [x] Add Haste I–III to main-hand pickaxes, applying Haste through the existing server-side effect refresh system.
+- [x] Add Health Synergy I–III to chestplates, triggering a short regeneration burst after a credited non-player mob defeat.
+- [x] Add Health Synergy to per-world feature settings and test the kill-credit and disabled-feature cases.
 - [x] Integrate Swift and Haste with per-world feature toggles and the operator enchantment command.
 - [x] Add runtime test coverage for every level, intended equipment slot, and effect strength.
 - [ ] Test feature settings persistence after BDS restart and across multiple worlds.

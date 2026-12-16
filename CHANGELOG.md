@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.1.5.11 — Health Synergy enchantment
+
+### Added
+- Add Health Synergy I–III to chestplates; a credited non-player mob defeat grants a short, level-scaled regeneration burst.
+- Add a per-world Health Synergy feature toggle.
+- Add runtime tests for level strength, mob-death credit, player-death exclusion, and disabled-world behavior.
+- Update the enchantment, configuration, disposable-world testing, README, and roadmap documentation.
+
+### Validation
+- Full GitHub Actions validation is required for this candidate.
+- Mob-kill credit and balance need disposable-world multiplayer testing.
+
 ## v0.1.5.10 — configuration reset controls
 
 ### Added

@@ -13,6 +13,7 @@ These are **server-managed enchantment effects** applied to vanilla items. They 
 | Surefooted I–III | Boots | Reduces fall damage by 25% / 50% / 75% | Implemented; needs in-game balance testing |
 | Swift I–III | Boots | Speed; higher levels increase effect strength | Implemented; needs in-game balance testing |
 | Haste I–III | Main-hand pickaxe | Haste; higher levels increase effect strength | Implemented; needs in-game balance testing |
+| Health Synergy I–III | Chestplate | Short regeneration burst when the wearer defeats a non-player mob | Implemented; needs in-game balance testing |
 | Prospector I–III | Pickaxe | Chance for one bonus ore drop | Implemented; needs in-game balance testing |
 | Defender I–III | Off-hand shield | Resistance while the vanilla shield is held | Implemented; needs in-game balance testing |
 | Water Affinity I–III | Off-hand nautilus shell | Water Breathing and level-scaled Conduit Power | Implemented; needs in-game balance testing |
@@ -48,12 +49,13 @@ Operators apply a prototype to the matching item held in the main hand or worn i
 /innygr:enchant surefooted 2
 /innygr:enchant swift 2
 /innygr:enchant haste 2
+/innygr:enchant health_synergy 2
 /innygr:enchant prospector 3
 /innygr:enchant defender 1
 /innygr:enchant water_affinity 2
 ```
 
-Vitality and Safeguard require a chestplate, Aquatic requires a helmet, Springload, Surefooted, and Swift require boots; Haste and Prospector require a pickaxe in the main hand, Defender requires a shield in the off-hand, and Water Affinity requires a nautilus shell in the off-hand.
+Vitality, Safeguard, and Health Synergy require a chestplate; Aquatic requires a helmet, Springload, Surefooted, and Swift require boots; Haste and Prospector require a pickaxe in the main hand, Defender requires a shield in the off-hand, and Water Affinity requires a nautilus shell in the off-hand.
 
 ## Swift and Haste
 
@@ -62,6 +64,14 @@ Vitality and Safeguard require a chestplate, Aquatic requires a helmet, Springlo
 - Both effects use the same periodic, server-side effect refresh helper as the existing enchantments.
 - Their effect refreshes stop when the item is removed or that feature is disabled; any remaining short-duration effect expires naturally.
 - These are server-managed effects on vanilla gear, not entries in Bedrock's native enchantment registry.
+
+## Health Synergy
+
+- **Health Synergy** is applied to a chestplate.
+- When the wearer is credited with defeating a non-player mob, it grants a short regeneration burst.
+- Levels I–III increase the regeneration strength; the initial prototype duration is 2 seconds.
+- It does not trigger for player deaths or deaths without a player attacker recorded in the event.
+- The feature can be disabled independently with `/innygr:feature health_synergy disable`.
 
 ## Prospector behavior
 

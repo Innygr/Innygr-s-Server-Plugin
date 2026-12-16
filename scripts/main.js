@@ -24,6 +24,7 @@ const FEATURE_SETTINGS = [
   { id: "surefooted", label: "Surefooted enchantment", group: "Enchantments" },
   { id: "swift", label: "Swift enchantment", group: "Enchantments" },
   { id: "haste", label: "Haste enchantment", group: "Enchantments" },
+  { id: "health_synergy", label: "Health Synergy enchantment", group: "Enchantments" },
   { id: "defender", label: "Defender enchantment", group: "Enchantments" },
   { id: "water_affinity", label: "Water Affinity enchantment", group: "Enchantments" },
   { id: "endersteel_voidbound", label: "Endersteel / Voidbound", group: "Gameplay" },
@@ -90,6 +91,13 @@ const ENCHANTMENT_DEFINITIONS = {
     slot: EquipmentSlot.Mainhand,
     accepts: (typeId) => typeId.endsWith("_pickaxe"),
     slotName: "a pickaxe in your main hand",
+    maxLevel: 3,
+  },
+  health_synergy: {
+    displayName: "Health Synergy",
+    slot: EquipmentSlot.Chest,
+    accepts: (typeId) => typeId.endsWith("_chestplate"),
+    slotName: "a chestplate",
     maxLevel: 3,
   },
   defender: {
@@ -723,6 +731,28 @@ function updatePlayerEnchantments(player) {
   }
 }
 
+function handleHealthSynergy(event) {
+  try {
+    if (!isFeatureEnabled("health_synergy")) return;
+    const deadEntity = event.deadEntity;
+    const player = event.damageSource?.damagingEntity;
+    if (!deadEntity || deadEntity.typeId === "minecraft:player") return;
+    if (!player || player.typeId !== "minecraft:player" || !player.isValid) return;
+
+    const equippable = getEquippable(player);
+    if (!equippable) return;
+    const chest = equippable.getEquipment(EquipmentSlot.Chest);
+    const level = readEnchantmentLevel(chest, "health_synergy");
+    if (level < 1) return;
+
+    // A credited non-player defeat grants a short regeneration burst.
+    // The shared helper preserves any stronger regeneration already active.
+    applyEffectIfNeeded(player, "regeneration", level - 1);
+  } catch {
+    // A kill reward must never interrupt entity-death handling.
+  }
+}
+
 function handleProspectorBlockBreak(event) {
   try {
     if (!isFeatureEnabled("prospector")) return;
@@ -781,7 +811,7 @@ system.beforeEvents.startup.subscribe((event) => {
 
   registry.registerEnum("innygr:feature_id", [
     "vitality", "aquatic", "prospector", "safeguard", "springload",
-    "surefooted", "swift", "haste", "defender", "water_affinity", "endersteel_voidbound",
+    "surefooted", "swift", "haste", "health_synergy", "defender", "water_affinity", "endersteel_voidbound",
     "guardian_companions", "player_roster",
   ]);
   registry.registerEnum("innygr:feature_action", ["enable", "disable", "status", "reset"]);
@@ -1029,6 +1059,7 @@ system.beforeEvents.startup.subscribe((event) => {
     "surefooted",
     "swift",
     "haste",
+    "health_synergy",
     "defender",
     "water_affinity",
   ]);
@@ -1065,6 +1096,7 @@ system.beforeEvents.startup.subscribe((event) => {
 });
 
 world.afterEvents.playerBreakBlock.subscribe(handleProspectorBlockBreak);
+world.afterEvents.entityDie.subscribe(handleHealthSynergy);
 world.beforeEvents.entityHurt.subscribe((event) => {
   handleSurefooted(event);
   handleVoidbound(event);

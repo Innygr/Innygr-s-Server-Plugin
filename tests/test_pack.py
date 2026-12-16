@@ -58,6 +58,9 @@ class BehaviorPackContractTests(unittest.TestCase):
         self.assertIn('isFeatureEnabled("guardian_companions")', SCRIPT)
         self.assertIn('isFeatureEnabled("swift")', SCRIPT)
         self.assertIn('isFeatureEnabled("haste")', SCRIPT)
+        self.assertIn('isFeatureEnabled("health_synergy")', SCRIPT)
+        self.assertIn("world.afterEvents.entityDie.subscribe(handleHealthSynergy)", SCRIPT)
+        self.assertIn('name: "health_synergy"', SCRIPT)
         self.assertIn('isFeatureEnabled("endersteel_voidbound")', SCRIPT)
         self.assertIn('isFeatureEnabled("prospector")', SCRIPT)
 

@@ -22,7 +22,7 @@ const source = fs.readFileSync(sourcePath, "utf8").replace(
 
 function createHarness(randomValue = 0) {
   restrictedExecution = false;
-  const callbacks = { startup: null, voidbound: null, blockBreak: null, interval: null };
+  const callbacks = { startup: null, voidbound: null, blockBreak: null, entityDie: null, interval: null };
   const commands = new Map();
   const enums = new Map();
   const scheduled = [];
@@ -51,6 +51,7 @@ function createHarness(randomValue = 0) {
     },
     afterEvents: {
       playerBreakBlock: { subscribe: (fn) => { callbacks.blockBreak = fn; } },
+      entityDie: { subscribe: (fn) => { callbacks.entityDie = fn; } },
     },
     getPlayers: () => [],
     getDynamicProperty: (identifier) => worldProperties.get(identifier),
@@ -277,6 +278,50 @@ test("settings form offers reset-all and restores all feature defaults", async (
   assert.equal(h.world.getDynamicProperty("innygr:feature_vitality"), undefined);
   assert.equal(h.world.getDynamicProperty("innygr:feature_haste"), undefined);
   assert.match(admin.lastMessage, /All world feature settings were reset/);
+});
+
+
+test("Health Synergy I–III is chestplate-based and grants level-scaled regeneration on a credited mob defeat", () => {
+  for (const [level, amplifier] of [[1, 0], [2, 1], [3, 2]]) {
+    const h = createHarness();
+    const chest = makeItem("minecraft:diamond_chestplate", [
+      `§0[IE:health_synergy:${level}]`,
+    ]);
+    const player = makePlayer({ Chest: chest });
+    h.callbacks.entityDie({
+      deadEntity: { typeId: "minecraft:zombie" },
+      damageSource: { damagingEntity: player },
+    });
+    assert.equal(player.effects.get("regeneration").amplifier, amplifier);
+    assert.equal(player.effects.get("regeneration").duration, 40);
+  }
+});
+
+test("Health Synergy ignores player deaths, uncredited deaths, and disabled worlds", () => {
+  const h = createHarness();
+  const chest = makeItem("minecraft:diamond_chestplate", [
+    "§0[IE:health_synergy:3]",
+  ]);
+  const player = makePlayer({ Chest: chest });
+
+  h.callbacks.entityDie({
+    deadEntity: { typeId: "minecraft:player" },
+    damageSource: { damagingEntity: player },
+  });
+  assert.equal(player.effects.has("regeneration"), false);
+
+  h.callbacks.entityDie({
+    deadEntity: { typeId: "minecraft:zombie" },
+    damageSource: {},
+  });
+  assert.equal(player.effects.has("regeneration"), false);
+
+  h.world.setDynamicProperty("innygr:feature_health_synergy", false);
+  h.callbacks.entityDie({
+    deadEntity: { typeId: "minecraft:zombie" },
+    damageSource: { damagingEntity: player },
+  });
+  assert.equal(player.effects.has("regeneration"), false);
 });
 
 test("disabled enchantments cannot be newly applied or continue refreshing", () => {
