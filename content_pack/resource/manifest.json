@@ -1,0 +1,29 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Innygr World Content Resources",
+    "description": "Client definitions and placeholder visuals for Innygr World Content.",
+    "uuid": "d308a7c8-8760-4f09-a013-729ca4dd25d7",
+    "version": [
+      0,
+      1,
+      5
+    ],
+    "min_engine_version": [
+      1,
+      26,
+      50
+    ]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "8a21ff38-4fbf-48b0-8c04-fac15c0311c9",
+      "version": [
+        0,
+        1,
+        5
+      ]
+    }
+  ]
+}

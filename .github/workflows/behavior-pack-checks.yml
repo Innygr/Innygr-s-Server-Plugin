@@ -36,7 +36,29 @@ jobs:
         with:
           name: InnygrEnchantments-${{ steps.version.outputs.value }}
           path: |
-            dist/*.mcpack
-            dist/*.mcpack.sha256
+            dist/InnygrEnchantments-${{ steps.version.outputs.value }}.mcpack
+            dist/InnygrEnchantments-${{ steps.version.outputs.value }}.mcpack.sha256
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Build optional World Content add-on
+        run: python3 tools/package_content.py
+      - name: Verify World Content checksums
+        run: |
+          cd dist
+          sha256sum -c "InnygrWorldContent-Behavior-${{ steps.version.outputs.value }}.mcpack.sha256"
+          sha256sum -c "InnygrWorldContent-Resources-${{ steps.version.outputs.value }}.mcpack.sha256"
+          sha256sum -c "InnygrWorldContent-${{ steps.version.outputs.value }}.mcaddon.sha256"
+      - name: Upload optional World Content add-on
+        uses: actions/upload-artifact@v4
+        with:
+          name: InnygrWorldContent-${{ steps.version.outputs.value }}
+          path: |
+            dist/InnygrWorldContent-${{ steps.version.outputs.value }}.mcaddon
+            dist/InnygrWorldContent-${{ steps.version.outputs.value }}.mcaddon.sha256
+            dist/InnygrWorldContent-Behavior-${{ steps.version.outputs.value }}.mcpack
+            dist/InnygrWorldContent-Behavior-${{ steps.version.outputs.value }}.mcpack.sha256
+            dist/InnygrWorldContent-Resources-${{ steps.version.outputs.value }}.mcpack
+            dist/InnygrWorldContent-Resources-${{ steps.version.outputs.value }}.mcpack.sha256
           if-no-files-found: error
           retention-days: 14

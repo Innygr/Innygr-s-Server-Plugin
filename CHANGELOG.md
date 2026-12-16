@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.1.5.14 — optional World Content add-on
+
+### Added
+- Add a separate paired World Content Behavior Pack and Resource Pack so custom mobs and blocks do not change the server-only enchantment core.
+- Add passive `innygr:field_scout` and placeable `innygr:signal_block` development fixtures.
+- Add deterministic `.mcpack` / `.mcaddon` packaging, paired-manifest validation, and SHA-256 sidecars.
+- Add regression tests for entity pairing, block texture alias/loot, archive contents, and output-path safety.
+- Document the disposable-world smoke test and how to replace placeholder assets.
+
+### Validation
+- Automated pack tests validate JSON, manifest dependency UUID/version, fixture identifiers, deterministic archives, and checksums.
+- The mob and block still require in-game verification on Windows and iOS; placeholders intentionally reuse vanilla visuals.
+
 ## v0.1.5.13 — Resilience enchantment
 
 ### Added

@@ -1,0 +1,39 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "innygr:field_scout",
+      "min_engine_version": "1.26.50",
+      "materials": {
+        "default": "pig_v3"
+      },
+      "textures": {
+        "default": "textures/entity/pig/pig_v3"
+      },
+      "geometry": {
+        "default": "geometry.pig.v3"
+      },
+      "animations": {
+        "setup": "animation.pig.setup",
+        "walk": "animation.quadruped.walk",
+        "look_at_target": "animation.common.look_at_target"
+      },
+      "scripts": {
+        "animate": [
+          "setup",
+          {
+            "walk": "query.modified_move_speed"
+          },
+          "look_at_target"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.pig.v4"
+      ],
+      "spawn_egg": {
+        "base_color": "#526477",
+        "overlay_color": "#A7B4C2"
+      }
+    }
+  }
+}

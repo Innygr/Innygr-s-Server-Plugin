@@ -1,0 +1,39 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Innygr World Content",
+    "description": "Optional paired entity and block content for Innygr's Bedrock worlds.",
+    "uuid": "c838be59-a458-437b-9355-0b1afdf98b4b",
+    "version": [
+      0,
+      1,
+      5
+    ],
+    "min_engine_version": [
+      1,
+      26,
+      50
+    ]
+  },
+  "modules": [
+    {
+      "type": "data",
+      "uuid": "7c1ee7b5-f6c1-4744-ab12-4387ecc2892a",
+      "version": [
+        0,
+        1,
+        5
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "uuid": "d308a7c8-8760-4f09-a013-729ca4dd25d7",
+      "version": [
+        0,
+        1,
+        5
+      ]
+    }
+  ]
+}
